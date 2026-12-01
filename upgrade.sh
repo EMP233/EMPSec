@@ -38,13 +38,15 @@ PRESERVE_VENV=1
 STOP_SERVICE=1
 FORCE_STOP=0
 REBUILD=0
+DRY_RUN=0
 YES=0
 
 usage() {
   cat <<EOF
 Usage:
   ./upgrade.sh [--tag vX.Y.Z] [--branch main] [--from-file pkg.tar.gz]
-                [--rebuild] [--no-venv] [--no-stop] [--force-stop] [--yes]
+                [--rebuild] [--dry-run] [--no-venv] [--no-stop]
+                [--force-stop] [--yes]
 
 Options:
   --tag <tag>          Upgrade to a GitHub Release / Tag (e.g. v1.0.0).
@@ -57,6 +59,8 @@ Options:
   --no-stop             Do not try to stop the running service.
   --force-stop         If no process matching current directory is found, also stop
                         any empsec processes (use with caution).
+  --dry-run            Show what rsync would change without stopping the service,
+                        writing backups, rebuilding or restarting.
   --yes                 Do not ask for confirmation.
 
 Resolution order (when --tag/--branch/--from-file are omitted):
@@ -385,6 +389,12 @@ sync_code() {
     ex+=( --exclude=knowledge_base/ )
   fi
 
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    info "DRY-RUN: listing rsync changes only (no files touched)..."
+    rsync -a --delete --dry-run --itemize-changes "${ex[@]}" "${new_src_dir}/" "${ROOT_DIR}/"
+    return 0
+  fi
+
   info "Syncing sources (rsync --delete, user data and binaries protected)..."
   rsync -a --delete "${ex[@]}" "${new_src_dir}/" "${ROOT_DIR}/"
   chmod +x "${ROOT_DIR}/upgrade.sh" "${ROOT_DIR}/run.sh" 2>/dev/null || true
@@ -424,6 +434,8 @@ main() {
         STOP_SERVICE=0; shift 1 ;;
       --force-stop)
         FORCE_STOP=1; shift 1 ;;
+      --dry-run)
+        DRY_RUN=1; shift 1 ;;
       --yes)
         YES=1; shift 1 ;;
       -h|--help)
@@ -438,32 +450,39 @@ main() {
     exit 1
   fi
 
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    YES=1
+    STOP_SERVICE=0
+  fi
+
   confirm_or_exit
   stop_service
   resolve_ref
 
-  local ts
-  ts="$(date +"%Y%m%d_%H%M%S")"
-  BACKUP_BASE_DIR="${BACKUP_BASE_DIR}/${ts}"
-  mkdir -p "$BACKUP_BASE_DIR"
+  if [[ "$DRY_RUN" -eq 0 ]]; then
+    local ts
+    ts="$(date +"%Y%m%d_%H%M%S")"
+    BACKUP_BASE_DIR="${BACKUP_BASE_DIR}/${ts}"
+    mkdir -p "$BACKUP_BASE_DIR"
 
-  info "Backing up into: ${BACKUP_BASE_DIR}"
-  backup_config
-  backup_dir_tgz "data" "$DATA_DIR"
-  if [[ "$PRESERVE_VENV" -eq 1 ]]; then
-    backup_dir_tgz "venv" "$VENV_DIR"
-  elif [[ -d "$VENV_DIR" ]]; then
-    warn "With --no-venv: removing old venv/ (run.sh will re-install Python deps)."
-    rm -rf "$VENV_DIR"
-  fi
-  if [[ -d "$KNOWLEDGE_BASE_DIR" ]]; then
-    backup_dir_tgz "knowledge_base" "$KNOWLEDGE_BASE_DIR"
-  fi
-  for d in tools roles skills; do
-    if [[ -d "$ROOT_DIR/$d" ]]; then
-      backup_dir_tgz "$d" "$ROOT_DIR/$d"
+    info "Backing up into: ${BACKUP_BASE_DIR}"
+    backup_config
+    backup_dir_tgz "data" "$DATA_DIR"
+    if [[ "$PRESERVE_VENV" -eq 1 ]]; then
+      backup_dir_tgz "venv" "$VENV_DIR"
+    elif [[ -d "$VENV_DIR" ]]; then
+      warn "With --no-venv: removing old venv/ (run.sh will re-install Python deps)."
+      rm -rf "$VENV_DIR"
     fi
-  done
+    if [[ -d "$KNOWLEDGE_BASE_DIR" ]]; then
+      backup_dir_tgz "knowledge_base" "$KNOWLEDGE_BASE_DIR"
+    fi
+    for d in tools roles skills; do
+      if [[ -d "$ROOT_DIR/$d" ]]; then
+        backup_dir_tgz "$d" "$ROOT_DIR/$d"
+      fi
+    done
+  fi
 
   UPGRADE_TMP_DIR="$(mktemp -d)"
   trap 'rm -rf "${UPGRADE_TMP_DIR:-}" >/dev/null 2>&1 || true' EXIT
@@ -498,6 +517,11 @@ main() {
   fi
 
   sync_code "$extracted_dir"
+
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    info "Dry-run complete. No files changed, service untouched, no backup written."
+    exit 0
+  fi
 
   if [[ "$REBUILD" -eq 1 ]]; then
     rebuild_binary
