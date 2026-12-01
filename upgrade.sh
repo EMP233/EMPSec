@@ -361,6 +361,8 @@ sync_code() {
   ex+=( --exclude=chat_uploads/ )
   ex+=( --exclude=reports/ )
   ex+=( --exclude=toolchain/ )
+  # Runtime-required front-end libraries (never delete even if a release omits them).
+  ex+=( --exclude=web/static/vendor/ )
   ex+=( --exclude=dist/ )
   ex+=( --exclude=target/ )
   ex+=( --exclude=build/ )

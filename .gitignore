@@ -54,8 +54,8 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
-# Go
-vendor/
+# Go (root-level module vendor only; web/static/vendor/ is runtime-required)
+/vendor/
 
 # Node / browser extension
 node_modules/
