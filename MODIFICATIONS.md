@@ -241,3 +241,16 @@
   `NOTICE` 以本轮中性版本替换并保留版权与归属信息。
 - 按本次范围**未改动**：`plugins/` 下插件目录名、Java 类名与构建产物，
   示例 skill 目录名，以及上述文档中指向这些目录的路径引用。
+
+## 十五、恢复上游署名字样（2026-12-02）
+
+应要求恢复**来源署名**，仅涉及归属文字，不回滚工具名与内部标识符的去品牌化结果：
+
+- Web 主页品牌字标下重新显示「基于 CyberStrikeAI 二次开发」，登录页归属说明改为
+  「本产品基于 CyberStrikeAI 二次开发，详见 NOTICE。」；`zh-CN.json` / `en-US.json`
+  的 `header.originNote`、`login.originNote` 同步更新。
+- `README.md` / `README_CN.md` 的来源与许可段落、`NOTICE` 中英文署名明确点名
+  CyberStrikeAI；同时保留非官方衍生版、上游停止分发、无背书等合规声明。
+- 工具错误前缀、MCP 服务名、OTel、工作流注册名、主代理 ID、环境变量、
+  localStorage 键、二进制名、Go module 路径等仍为 EMPSec；`plugins/` 目录与
+  类名维持原状。

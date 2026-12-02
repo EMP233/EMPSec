@@ -48,7 +48,7 @@
     "permissionsCount": "{{count}} permissions",
     "version": "Current version",
     "toggleSidebar": "Collapse/expand sidebar",
-    "originNote": ""
+    "originNote": "Based on CyberStrikeAI"
   },
   "theme": {
     "system": "System",
@@ -75,7 +75,7 @@
     "passwordLabel": "Password",
     "passwordPlaceholder": "Enter password",
     "submit": "Sign in",
-    "originNote": "This product is a derivative of an Apache-2.0 licensed open-source project. See NOTICE."
+    "originNote": "This product is derived from CyberStrikeAI. See NOTICE."
   },
   "nav": {
     "security": "Security",

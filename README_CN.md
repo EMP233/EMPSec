@@ -17,7 +17,7 @@ EMPSec 将规划、执行、人工监督、证据与复盘连接在同一个可�
 
 ## 来源与许可
 
-EMPSec 是基于 Apache-2.0 许可的开源安全项目二次开发而成的**非官方衍生版**。原开源版已于 2026-11-26 由版权方停止分发。本发行版与原作者及任何第三方厂商无关联，未获其背书或支持；上游许可证原文见 LICENSE，来源与归属声明见 NOTICE，改动清单见 MODIFICATIONS.md。
+EMPSec 是**基于 CyberStrikeAI 二次开发**而成的非官方衍生版，上游项目采用 Apache-2.0 许可。CyberStrikeAI 开源版已于 2026-11-26 由版权方停止分发。本发行版与原作者及任何第三方厂商无关联，未获其背书或支持；上游许可证原文见 LICENSE，来源与归属声明见 NOTICE，改动清单见 MODIFICATIONS.md。
 
 - 上游许可证原文见 [`LICENSE`](LICENSE)，来源与归属声明见 [`NOTICE`](NOTICE)；
 - 相对 1.7.18 的改动清单见 [`MODIFICATIONS.md`](MODIFICATIONS.md)，第三方依赖声明见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)；

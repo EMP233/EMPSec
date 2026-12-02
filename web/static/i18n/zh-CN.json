@@ -48,7 +48,7 @@
     "permissionsCount": "{{count}} 项权限",
     "version": "当前版本",
     "toggleSidebar": "折叠/展开侧边栏",
-    "originNote": ""
+    "originNote": "基于 CyberStrikeAI 二次开发"
   },
   "theme": {
     "system": "跟随系统",
@@ -75,7 +75,7 @@
     "passwordLabel": "密码",
     "passwordPlaceholder": "输入登录密码",
     "submit": "登录",
-    "originNote": "本产品基于 Apache-2.0 开源项目二次开发，详见 NOTICE。"
+    "originNote": "本产品基于 CyberStrikeAI 二次开发，详见 NOTICE。"
   },
   "nav": {
     "security": "安全防护",

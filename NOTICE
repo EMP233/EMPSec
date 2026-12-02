@@ -1,10 +1,10 @@
 EMPSec - Attribution and Origin Notice
 =======================================
 
-This product is an unofficial derivative work based on an upstream
-open-source security project distributed under the Apache License,
-Version 2.0. The upstream license text is included verbatim in the
-LICENSE file of this distribution.
+This product is an unofficial derivative work based on CyberStrikeAI,
+an upstream open-source security project distributed under the Apache
+License, Version 2.0. The upstream license text is included verbatim in
+the LICENSE file of this distribution.
 
 Original work: Copyright 2025 Ed1s0nZ (as stated in the LICENSE appendix).
 The upstream open-source distribution was permanently discontinued by the
@@ -27,7 +27,7 @@ without warranty of any kind.
 
 中文摘要
 --------
-EMPSec 是基于某 Apache-2.0 开源安全项目二次开发的非官方衍生版。上游开源版
+EMPSec 是基于 CyberStrikeAI 二次开发的非官方衍生版。CyberStrikeAI 上游开源版
 已于 2026-11-26 由版权方停止分发；本发行版仅基于本地留存的 1.7.18 源码
 副本，未包含任何后续闭源版本内容。与原作者及任何第三方厂商、商业产品
 无关联、未获背书。本衍生版的产品名为 EMPSec。改动清单见 MODIFICATIONS.md，

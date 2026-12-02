@@ -18,7 +18,7 @@ EMPSec connects planning, execution, human oversight, evidence, and replay in on
 
 ## Origin and License
 
-EMPSec is an unofficial derivative of an Apache-2.0 licensed open-source security project. The upstream open-source release was discontinued by the copyright holder on 2026-11-26. This distribution is not affiliated with, endorsed by, or supported by the original author or any third-party vendor. The upstream license text, origin notice and change inventory are provided in LICENSE, NOTICE and MODIFICATIONS.md.
+EMPSec is an unofficial derivative **based on CyberStrikeAI**, an Apache-2.0 licensed open-source security project. The CyberStrikeAI open-source release was discontinued by the copyright holder on 2026-11-26. This distribution is not affiliated with, endorsed by, or supported by the original author or any third-party vendor. The upstream license text, origin notice and change inventory are provided in LICENSE, NOTICE and MODIFICATIONS.md.
 
 - Upstream license text: [`LICENSE`](LICENSE); origin and attribution notices: [`NOTICE`](NOTICE)
 - All changes relative to 1.7.18: [`MODIFICATIONS.md`](MODIFICATIONS.md); third-party dependency notices: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
