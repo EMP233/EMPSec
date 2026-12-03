@@ -17,6 +17,13 @@ func TestPurgeProcessDetailsBefore(t *testing.T) {
 	defer db.Close()
 
 	now := time.Now().UTC()
+	stamp := formatSQLiteUTC(now)
+	if _, err := db.Exec(`INSERT INTO conversations (id, title, created_at, updated_at) VALUES (?, ?, ?, ?)`, "c1", "retention-test", stamp, stamp); err != nil {
+		t.Fatalf("seed conversation: %v", err)
+	}
+	if _, err := db.Exec(`INSERT INTO messages (id, conversation_id, role, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`, "m1", "c1", "assistant", "", stamp, stamp); err != nil {
+		t.Fatalf("seed message: %v", err)
+	}
 	rows := []struct {
 		id        string
 		createdAt time.Time
