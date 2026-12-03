@@ -1414,8 +1414,9 @@ func setupRoutes(
 		c.HTML(http.StatusOK, "api-docs.html", nil)
 	})
 
-	// 静态文件
-	router.Static("/static", "./web/static")
+	// 静态文件（文本资源按需 gzip，style.css/chat.js 传输体积降 70%+）
+	router.GET("/static/*filepath", gzipStaticFileServer("./web/static"))
+	router.HEAD("/static/*filepath", gzipStaticFileServer("./web/static"))
 	router.LoadHTMLGlob("web/templates/*")
 
 	// 前端页面

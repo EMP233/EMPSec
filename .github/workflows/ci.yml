@@ -67,3 +67,56 @@ jobs:
             exit 1
           fi
           echo "OK: no files would be deleted by the upgrade"
+
+  release-binaries:
+    name: Prebuilt binaries (linux/${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    needs: [go-quality]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            cc: gcc
+          - arch: arm64
+            cc: aarch64-linux-gnu-gcc
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install arm64 cross compiler
+        if: matrix.arch == 'arm64'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq gcc-aarch64-linux-gnu
+
+      - name: Build binary (CGO for go-sqlite3)
+        env:
+          CGO_ENABLED: "1"
+          GOOS: linux
+          GOARCH: ${{ matrix.arch }}
+          CC: ${{ matrix.cc }}
+        run: |
+          mkdir -p dist
+          go build -trimpath -ldflags="-s -w" -o "dist/empsec-linux-${GOARCH}" ./cmd/server
+
+      - name: Smoke test native binary
+        if: matrix.arch == 'amd64'
+        run: |
+          chmod +x dist/empsec-linux-amd64
+          ./dist/empsec-linux-amd64 -h | head -20
+
+      - name: Generate SHA256SUMS
+        run: cd dist && sha256sum "empsec-linux-${{ matrix.arch }}" > "SHA256SUMS-${{ matrix.arch }}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: empsec-linux-${{ matrix.arch }}
+          path: |
+            dist/empsec-linux-${{ matrix.arch }}
+            dist/SHA256SUMS-${{ matrix.arch }}
+          if-no-files-found: error
+          retention-days: 90

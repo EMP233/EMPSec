@@ -22,6 +22,59 @@ func TaskboardGateEnabled(ma *config.MultiAgentConfig) bool {
 	return !strings.EqualFold(strings.TrimSpace(ma.TaskboardGateControls), "off")
 }
 
+// buildTaskboardReadyLines splits tasks into ready/waiting lists. Pure logic with
+// no DB access so it can be unit-tested without CGO.
+//
+// hasProject tells whether a project blackboard is bound:
+//   - bound: even an empty confirmed set means every fact:<key> dependency is
+//     unresolved, so those tasks must stay waiting (otherwise an empty
+//     blackboard would make every gated task look ready).
+//   - unbound: there is no blackboard to verify against, so fact refs are
+//     skipped (guidance, never a hard gate).
+func buildTaskboardReadyLines(tasks []database.ConversationPlanTask, confirmed map[string]bool, hasProject bool) (ready, waiting []string) {
+	byID := make(map[string]database.ConversationPlanTask, len(tasks))
+	for _, t := range tasks {
+		byID[strings.TrimSpace(t.ID)] = t
+	}
+	statusOf := func(id string) string {
+		if t, ok := byID[strings.TrimSpace(id)]; ok {
+			return strings.ToLower(strings.TrimSpace(t.Status))
+		}
+		return ""
+	}
+
+	ready = make([]string, 0, len(tasks))
+	waiting = make([]string, 0, len(tasks))
+	for _, t := range tasks {
+		status := strings.ToLower(strings.TrimSpace(t.Status))
+		if status == "completed" || status == "deleted" || status == "cancelled" {
+			continue
+		}
+		reasons := make([]string, 0, 2)
+		for _, dep := range t.BlockedBy {
+			s := statusOf(dep)
+			if s != "completed" && s != "done" {
+				reasons = append(reasons, fmt.Sprintf("前置任务 %s 未完成", strings.TrimSpace(dep)))
+			}
+		}
+		if hasProject {
+			for _, m := range taskFactRefPattern.FindAllStringSubmatch(t.Description, -1) {
+				key := strings.TrimSpace(m[1])
+				if !confirmed[key] {
+					reasons = append(reasons, fmt.Sprintf("依赖事实 fact:%s 未确认", key))
+				}
+			}
+		}
+		line := fmt.Sprintf("- %s（%s）", strings.TrimSpace(t.Subject), strings.TrimSpace(t.ID))
+		if len(reasons) == 0 {
+			ready = append(ready, line)
+		} else {
+			waiting = append(waiting, line+"："+strings.Join(reasons, "；"))
+		}
+	}
+	return ready, waiting
+}
+
 // BuildTaskboardReadyBlock builds a short prompt block listing tasks that are
 // ready to delegate. A task is ready when its status is pending/in_progress and
 // all blockedBy predecessors are completed and all fact:<key> references point
@@ -37,9 +90,9 @@ func BuildTaskboardReadyBlock(db *database.DB, conversationID, projectID string)
 		return "", err
 	}
 
-	byID := make(map[string]database.ConversationPlanTask, len(tasks))
 	confirmed := make(map[string]bool)
-	if strings.TrimSpace(projectID) != "" {
+	hasProject := strings.TrimSpace(projectID) != ""
+	if hasProject {
 		if facts, ferr := db.ListProjectFactsForIndex(projectID, false); ferr == nil {
 			for _, f := range facts {
 				if strings.EqualFold(strings.TrimSpace(f.Confidence), "confirmed") {
@@ -49,46 +102,7 @@ func BuildTaskboardReadyBlock(db *database.DB, conversationID, projectID string)
 		}
 	}
 
-	for _, t := range tasks {
-		byID[strings.TrimSpace(t.ID)] = t
-	}
-
-	statusOf := func(id string) string {
-		if t, ok := byID[strings.TrimSpace(id)]; ok {
-			return strings.ToLower(strings.TrimSpace(t.Status))
-		}
-		return ""
-	}
-
-	ready := make([]string, 0, len(tasks))
-	waiting := make([]string, 0, len(tasks))
-	for _, t := range tasks {
-		status := strings.ToLower(strings.TrimSpace(t.Status))
-		if status == "completed" || status == "deleted" || status == "cancelled" {
-			continue
-		}
-		reasons := make([]string, 0, 2)
-		for _, dep := range t.BlockedBy {
-			s := statusOf(dep)
-			if s != "completed" && s != "done" {
-				reasons = append(reasons, fmt.Sprintf("前置任务 %s 未完成", strings.TrimSpace(dep)))
-			}
-		}
-		if len(confirmed) > 0 {
-			for _, m := range taskFactRefPattern.FindAllStringSubmatch(t.Description, -1) {
-				key := strings.TrimSpace(m[1])
-				if !confirmed[key] {
-					reasons = append(reasons, fmt.Sprintf("依赖事实 fact:%s 未确认", key))
-				}
-			}
-		}
-		line := fmt.Sprintf("- %s（%s）", strings.TrimSpace(t.Subject), strings.TrimSpace(t.ID))
-		if len(reasons) == 0 {
-			ready = append(ready, line)
-		} else {
-			waiting = append(waiting, line+"："+strings.Join(reasons, "；"))
-		}
-	}
+	ready, waiting := buildTaskboardReadyLines(tasks, confirmed, hasProject)
 	if len(ready) == 0 && len(waiting) == 0 {
 		return "", nil
 	}
