@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  go-quality:
+    name: Go build / vet / test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build all packages
+        run: go build ./...
+
+      - name: Vet all packages
+        run: go vet ./...
+
+      - name: Unit tests (CGO enabled for go-sqlite3)
+        env:
+          CGO_ENABLED: "1"
+        run: go test ./... -count=1
+
+  upgrade-guard:
+    name: upgrade.sh dry-run guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install rsync
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq rsync
+
+      - name: Shell syntax check
+        run: bash -n upgrade.sh
+
+      - name: Build offline source package
+        run: |
+          git archive --format=tar.gz --prefix=EMPSec-main/ -o /tmp/EMPSec-main.tar.gz HEAD
+
+      - name: Dry-run upgrade and assert no deletions
+        run: |
+          set -euo pipefail
+          # Minimal config.yaml so the script accepts the project directory.
+          cp config.example.yaml config.yaml
+          OUT="$(./upgrade.sh --from-file /tmp/EMPSec-main.tar.gz --dry-run 2>&1)"
+          printf '%s\n' "$OUT"
+          echo "$OUT" | grep -q 'DRY-RUN: listing rsync changes only' || {
+            echo "::error::dry-run did not reach rsync step"; exit 1;
+          }
+          if echo "$OUT" | grep -q '^\*deleting'; then
+            echo "::error::dry-run reports file deletions offline package would remove"
+            echo "$OUT" | grep '^\*deleting' | head -40
+            exit 1
+          fi
+          echo "OK: no files would be deleted by the upgrade"

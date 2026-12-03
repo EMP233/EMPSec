@@ -43,13 +43,16 @@ REBUILD=0
 DRY_RUN=0
 YES=0
 SYNC_ASSETS=0
+EXPECT_SHA256=""
+CHECKSUM_FILE=""
+SMOKE=1
 
 usage() {
   cat <<EOF
 Usage:
   ./upgrade.sh [--tag vX.Y.Z] [--branch main] [--from-file pkg.tar.gz]
-                [--rebuild] [--sync-assets] [--dry-run] [--no-venv] [--no-stop]
-                [--force-stop] [--yes]
+                [--rebuild] [--sync-assets] [--sha256 <hex>] [--no-smoke]
+                [--dry-run] [--no-venv] [--no-stop] [--force-stop] [--yes]
 
 Options:
   --tag <tag>          Upgrade to a GitHub Release / Tag (e.g. v1.0.0).
@@ -62,6 +65,10 @@ Options:
                         packaged files. User-added asset files are preserved
                         by an explicit exclude list; without this flag these
                         three directories are fully preserved.
+  --sha256 <hex>        Expected SHA256 of the source tarball. Also auto-detected
+                        from <pkg>.sha256 or SHA256SUMS next to --from-file.
+                        Mismatch aborts before any file is touched.
+  --no-smoke            Skip the '-h' smoke test on a rebuilt binary (not recommended).
   --no-venv             Do not preserve venv/.
   --no-stop             Do not try to stop the running service.
   --force-stop         If no process matching current directory is found, also stop
@@ -132,6 +139,64 @@ download_tarball() {
   fi
   [[ -s "$out" ]] || return 1
   tar -tzf "$out" >/dev/null 2>&1 || return 1
+  return 0
+}
+
+sha256_of() {
+  # $1: file -> lowercase hex on stdout
+  sha256sum "$1" 2>/dev/null | awk '{print tolower($1)}'
+}
+
+verify_tarball_sha256() {
+  # $1: tarball path. Uses EXPECT_SHA256 when set; otherwise looks for a
+  # sidecar <file>.sha256 or SHA256SUMS next to a --from-file package.
+  local tarball="$1" expected="$EXPECT_SHA256" actual
+  if [[ -z "$expected" && -n "$SOURCE_FILE" ]]; then
+    if [[ -f "${SOURCE_FILE}.sha256" ]]; then
+      expected="$(awk 'NR==1{print tolower($1)}' "${SOURCE_FILE}.sha256")"
+    elif [[ -f "$(dirname "$SOURCE_FILE")/SHA256SUMS" ]]; then
+      expected="$(awk -v b="$(basename "$SOURCE_FILE")" '$2==b || $2=="*"b {print tolower($1); exit}' "$(dirname "$SOURCE_FILE")/SHA256SUMS")"
+    fi
+  fi
+  if [[ -z "$expected" ]]; then
+    info "No SHA256 expectation supplied; integrity check skipped."
+    info "Tip: generate with 'sha256sum pkg.tar.gz > pkg.tar.gz.sha256' or pass --sha256 <hex>."
+    return 0
+  fi
+  actual="$(sha256_of "$tarball")"
+  if [[ -z "$actual" ]]; then
+    err "sha256sum not available; cannot verify source package."
+    return 1
+  fi
+  if [[ "${expected//[^0-9a-fA-F]/}" != "$actual" ]]; then
+    err "SHA256 mismatch for source package!"
+    err "  expected: ${expected}"
+    err "  actual:   ${actual}"
+    err "Refusing to install an unverified package."
+    return 1
+  fi
+  info "SHA256 verified: ${actual}"
+  return 0
+}
+
+smoke_test_binary() {
+  # $1: binary path. Go's flag package prints usage and exits 0 on -h.
+  local bin="$1" output
+  if [[ ! -x "$bin" ]]; then
+    err "Smoke test failed: ${bin} is not executable."
+    return 1
+  fi
+  output="$("$bin" -h 2>&1)" || {
+    err "Smoke test failed: '${bin} -h' exited non-zero."
+    printf '%s\n' "$output" | tail -10
+    return 1
+  }
+  if [[ "$output" != *"Usage"* ]]; then
+    err "Smoke test failed: '${bin} -h' did not print usage."
+    printf '%s\n' "$output" | tail -10
+    return 1
+  fi
+  info "Smoke test passed: '${bin} -h' prints usage."
   return 0
 }
 
@@ -213,7 +278,7 @@ start_service() {
     info "Starting ${SYSTEMD_UNIT} via systemd..."
     if ! systemctl start "${SYSTEMD_UNIT}"; then
       err "systemctl start failed. Run: systemctl status ${SYSTEMD_UNIT}"
-      exit 1
+      return 1
     fi
     local port code
     port="$(service_port)"
@@ -225,12 +290,30 @@ start_service() {
       fi
       sleep 1
     done
-    warn "Service did not return HTTP 200 within 25s. Check: systemctl status ${SYSTEMD_UNIT}"
-    return 0
+    err "Service did not return HTTP 200 within 25s. Refusing to report success."
+    err "Diagnose with: systemctl status ${SYSTEMD_UNIT}; tail -80 ${ROOT_DIR}/log/empsec.log"
+    return 1
   fi
 
   chmod +x ./run.sh
-  ./run.sh
+  if ! ./run.sh; then
+    err "run.sh failed to start the service."
+    return 1
+  fi
+  # Plain deployments: verify HTTP readiness too, so a failed start is never
+  # reported as a successful upgrade.
+  local port code
+  port="$(service_port)"
+  for _ in $(seq 1 25); do
+    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "http://127.0.0.1:${port}/" 2>/dev/null || true)"
+    if [[ "$code" == "200" ]]; then
+      info "Service is ready (HTTP 200 on port ${port})."
+      return 0
+    fi
+    sleep 1
+  done
+  err "Service did not return HTTP 200 within 25s on port ${port}."
+  return 1
 }
 
 backup_dir_tgz() {
@@ -447,19 +530,52 @@ sync_code() {
   chmod +x "${ROOT_DIR}/upgrade.sh" "${ROOT_DIR}/run.sh" 2>/dev/null || true
 }
 
+restore_binary() {
+  # Restore ${BINARY_NAME}.old over the live binary (used on failed start).
+  local live="${ROOT_DIR}/${BINARY_NAME}" old="${ROOT_DIR}/${BINARY_NAME}.old"
+  if [[ ! -f "$old" ]]; then
+    err "Rollback failed: ${BINARY_NAME}.old not found."
+    return 1
+  fi
+  cp -f "$old" "$live" && chmod 755 "$live"
+  info "Rolled back to previous binary from ${BINARY_NAME}.old."
+  return 0
+}
+
 rebuild_binary() {
   if ! have_cmd go; then
     err "Go not found. Cannot rebuild. Install Go or omit --rebuild."
     exit 1
   fi
+  local live="${ROOT_DIR}/${BINARY_NAME}"
+  local staged="${ROOT_DIR}/${BINARY_NAME}.new"
+  local old="${ROOT_DIR}/${BINARY_NAME}.old"
   info "Rebuilding ${BINARY_NAME} (go build -trimpath -ldflags='-s -w')..."
+  rm -f "$staged"
   ( cd "$ROOT_DIR" && GOPROXY="${GOPROXY:-https://goproxy.cn,direct}" \
-      go build -trimpath -ldflags="-s -w" -o "$BINARY_NAME" ./cmd/server ) || {
+      go build -trimpath -ldflags="-s -w" -o "$staged" ./cmd/server ) || {
     err "Build failed. The previous binary is still in place; check the build log above."
+    rm -f "$staged"
     exit 1
   }
-  chmod +x "${ROOT_DIR}/${BINARY_NAME}"
-  info "Binary rebuilt."
+  chmod +x "$staged"
+  if [[ "$SMOKE" -eq 1 ]]; then
+    if ! smoke_test_binary "$staged"; then
+      err "Smoke test failed; previous binary kept. Use --no-smoke to bypass (not recommended)."
+      rm -f "$staged"
+      exit 1
+    fi
+  else
+    warn "Smoke test skipped via --no-smoke."
+  fi
+  # Only overwrite the rollback point after the new binary passes all checks.
+  if [[ -f "$live" ]]; then
+    cp -p "$live" "$old"
+    info "Previous binary saved as ${BINARY_NAME}.old for rollback."
+  fi
+  mv -f "$staged" "$live"
+  chmod 755 "$live"
+  info "Binary rebuilt and staged (previous version available as ${BINARY_NAME}.old)."
 }
 
 main() {
@@ -477,6 +593,10 @@ main() {
         REBUILD=1; shift 1 ;;
       --sync-assets)
         SYNC_ASSETS=1; shift 1 ;;
+      --sha256)
+        EXPECT_SHA256="${2:-}"; shift 2 ;;
+      --no-smoke)
+        SMOKE=0; shift 1 ;;
       --no-venv)
         PRESERVE_VENV=0; shift 1 ;;
       --no-stop)
@@ -496,6 +616,12 @@ main() {
 
   if [[ -n "$TAG" && -n "$BRANCH" ]]; then
     err "--tag and --branch are mutually exclusive."
+    exit 1
+  fi
+
+  if [[ -n "$EXPECT_SHA256" ]] && \
+     { [[ ${#EXPECT_SHA256} -ne 64 ]] || [[ "$EXPECT_SHA256" == *[!0-9a-fA-F]* ]]; }; then
+    err "--sha256 must be a 64-character hex digest."
     exit 1
   fi
 
@@ -555,6 +681,10 @@ main() {
     fi
   fi
 
+  if ! verify_tarball_sha256 "$tarball"; then
+    exit 1
+  fi
+
   info "Extracting source package..."
   tar -xzf "$tarball" -C "$UPGRADE_TMP_DIR"
 
@@ -587,7 +717,27 @@ main() {
   fi
 
   info "Upgrade complete. Starting service..."
-  start_service
+  if start_service; then
+    info "Upgrade complete and service verified healthy."
+    return 0
+  fi
+
+  err "Upgrade FAILED: service did not become healthy."
+  if [[ "$REBUILD" -eq 1 && -f "${ROOT_DIR}/${BINARY_NAME}.old" ]]; then
+    if restore_binary; then
+      warn "Retrying service start with the previous binary..."
+      if start_service; then
+        err "Recovered: previous binary restored and service healthy."
+        exit 1
+      fi
+    fi
+    err "Rollback start also failed. Manual recovery required:"
+    err "  cp ${BINARY_NAME}.old ${BINARY_NAME} && systemctl restart ${SYSTEMD_UNIT}"
+  elif [[ "$REBUILD" -eq 0 ]]; then
+    warn "No rebuild was performed; source files were updated but the binary is unchanged."
+    warn "If Go sources changed, re-run with --rebuild after fixing the startup issue."
+  fi
+  exit 1
 }
 
 main "$@"
