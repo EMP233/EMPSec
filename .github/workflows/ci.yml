@@ -55,12 +55,15 @@ jobs:
           cp config.example.yaml config.yaml
           OUT="$(bash upgrade.sh --from-file /tmp/EMPSec-main.tar.gz --dry-run 2>&1)"
           printf '%s\n' "$OUT"
-          echo "$OUT" | grep -q 'DRY-RUN: listing rsync changes only' || {
-            echo "::error::dry-run did not reach rsync step"; exit 1;
-          }
-          if echo "$OUT" | grep -q '^\*deleting'; then
+          # grep -q under pipefail can SIGPIPE the producer and falsely fail, so use case/glob matching.
+          case "$OUT" in
+            *"DRY-RUN: listing rsync changes only"*) ;;
+            *) echo "::error::dry-run did not reach rsync step"; exit 1 ;;
+          esac
+          DELETIONS="$(printf '%s\n' "$OUT" | grep '^\*deleting' || true)"
+          if [ -n "$DELETIONS" ]; then
             echo "::error::dry-run reports file deletions offline package would remove"
-            echo "$OUT" | grep '^\*deleting' | head -40
+            printf '%s\n' "$DELETIONS" | sed -n '1,40p'
             exit 1
           fi
           echo "OK: no files would be deleted by the upgrade"
