@@ -8,7 +8,9 @@ set -euo pipefail
 # - data/, tmp/, log/, chat_uploads/, reports/
 # - compiled binaries: empsec, empsec.exe, *.exe
 # - toolchain/, .git/, .upgrade-backup/
-# - user extensions: tools/, roles/, skills/, knowledge_base/ (when present)
+# - user extensions: knowledge_base/ always; tools/, roles/, skills/ by default
+#   (use --sync-assets to let official tools/roles/skills updates through while
+#   still protecting locally added assets)
 # - build outputs ignored by git: dist/, target/, build/, node_modules/
 #
 # Works with systemd-managed deployments (the packaged Kali image) as well as
@@ -40,12 +42,13 @@ FORCE_STOP=0
 REBUILD=0
 DRY_RUN=0
 YES=0
+SYNC_ASSETS=0
 
 usage() {
   cat <<EOF
 Usage:
   ./upgrade.sh [--tag vX.Y.Z] [--branch main] [--from-file pkg.tar.gz]
-                [--rebuild] [--dry-run] [--no-venv] [--no-stop]
+                [--rebuild] [--sync-assets] [--dry-run] [--no-venv] [--no-stop]
                 [--force-stop] [--yes]
 
 Options:
@@ -55,6 +58,10 @@ Options:
   --rebuild            Rebuild the empsec binary with Go after syncing sources.
                        Only needed when Go sources changed; static assets and
                        agent/tool/role markdown do NOT require a rebuild.
+  --sync-assets         Allow official tools/roles/skills updates to replace
+                        packaged files. User-added asset files are preserved
+                        by an explicit exclude list; without this flag these
+                        three directories are fully preserved.
   --no-venv             Do not preserve venv/.
   --no-stop             Do not try to stop the running service.
   --force-stop         If no process matching current directory is found, also stop
@@ -259,7 +266,12 @@ confirm_or_exit() {
   info " - Preserve config.yaml and generated settings: yes"
   info " - Preserve data/ tmp/ log/ chat_uploads/ reports/: yes"
   info " - Preserve compiled binaries and toolchain/: yes"
-  info " - Preserve tools/ roles/ skills/ knowledge_base/: yes"
+  info " - Preserve knowledge_base/: yes"
+  if [[ "$SYNC_ASSETS" -eq 1 ]]; then
+    info " - Sync official tools/ roles/ skills/: yes (user-added assets protected)"
+  else
+    info " - Preserve tools/ roles/ skills/: yes"
+  fi
   info " - Stop/start service: ${STOP_SERVICE}"
   info " - Rebuild binary: ${REBUILD}"
   echo ""
@@ -380,9 +392,42 @@ sync_code() {
   ex+=( --exclude='*.tar.gz' )
   ex+=( --exclude='*.b64' )
   ex+=( --exclude='_github_pat.txt' )
-  ex+=( --exclude=tools/ )
-  ex+=( --exclude=roles/ )
-  ex+=( --exclude=skills/ )
+
+  if [[ "$SYNC_ASSETS" -eq 1 ]]; then
+    # Let official tools/roles/skills files through, but keep every locally added
+    # asset that has no counterpart in the incoming source. rsync --delete would
+    # otherwise wipe user recipes/roles/skills on upgrade.
+    local -a user_assets=()
+    local d entry base rel
+    for d in tools roles skills; do
+      [[ -d "$ROOT_DIR/$d" && -d "$new_src_dir/$d" ]] || continue
+      while IFS= read -r -d '' entry; do
+        rel="${entry#./}"
+        if [[ ! -e "$new_src_dir/$d/$rel" ]]; then
+          user_assets+=( "$d/$rel" )
+        fi
+      done < <(cd "$ROOT_DIR/$d" && find . -type f -print0 2>/dev/null || true)
+      while IFS= read -r -d '' entry; do
+        base="${entry#./}"
+        base="${base%/}"
+        base="${base##*/}"
+        if [[ ! -e "$new_src_dir/$d/$base" ]]; then
+          user_assets+=( "$d/$base/" )
+        fi
+      done < <(cd "$ROOT_DIR/$d" && find . -mindepth 1 -maxdepth 1 -type d -print0 2>/dev/null || true)
+    done
+    for entry in "${user_assets[@]}"; do
+      ex+=( "--exclude=/$entry" )
+    done
+    if [[ ${#user_assets[@]} -gt 0 ]]; then
+      info "--sync-assets: protecting ${#user_assets[@]} locally added asset path(s)."
+    fi
+    info "--sync-assets: official tools/roles/skills updates enabled."
+  else
+    ex+=( --exclude=tools/ )
+    ex+=( --exclude=roles/ )
+    ex+=( --exclude=skills/ )
+  fi
 
   if [[ "$PRESERVE_VENV" -eq 1 ]]; then
     ex+=( --exclude=venv/ )
@@ -430,6 +475,8 @@ main() {
         SOURCE_FILE="${2:-}"; shift 2 ;;
       --rebuild)
         REBUILD=1; shift 1 ;;
+      --sync-assets)
+        SYNC_ASSETS=1; shift 1 ;;
       --no-venv)
         PRESERVE_VENV=0; shift 1 ;;
       --no-stop)

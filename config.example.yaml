@@ -306,6 +306,8 @@ multi_agent:
   # plan_execute 专用：execute↔replan 外层循环上限，0 表示 Eino 默认 10。主/子代理 ReAct 轮次见 agent.max_iterations。
   plan_execute_loop_max_iterations: 0
   sub_agent_user_context_max_runes: 0 # 子代理 task 描述中注入用户原文；0=不截断（默认），>0=总字符上限，负数=禁用
+  # 任务板就绪闸门：prompt（默认，注入 ready 列表引导按依赖派单）| off（关闭）。仅提示词引导，不硬拦截。
+  taskboard_gate: prompt
   without_general_sub_agent: false # false 时保留 Deep 内置 general-purpose 子代理
   without_write_todos: false
   orchestrator_instruction: "" # Deep 主代理：agents/orchestrator.md（或 kind: orchestrator 的单个 .md）正文优先；正文为空时用此处；皆空则 Eino 默认
@@ -371,6 +373,8 @@ multi_agent:
 database:
   path: data/conversations.db # SQLite 数据库文件路径，用于存储对话历史和消息
   knowledge_db_path: data/knowledge.db # 知识库数据库文件路径（可选，为空则使用会话数据库），用于存储知识库项和向量嵌入，可独立复制和复用
+  # process_details 执行轨迹保留天数；省略或 0 表示不自动清理。长会话建议 90。
+  process_detail_retention_days: 0
 # ============================================
 # 任务管理相关配置
 # ============================================

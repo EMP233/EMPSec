@@ -123,6 +123,8 @@ type MultiAgentConfig struct {
 	// SubAgentUserContextMaxRunes caps user-context supplement for sub-agent task descriptions.
 	// 0 (default) preserves all user turns verbatim; >0 caps total runes; negative disables injection.
 	SubAgentUserContextMaxRunes int `yaml:"sub_agent_user_context_max_runes,omitempty" json:"sub_agent_user_context_max_runes,omitempty"`
+	// TaskboardGateControls 任务板就绪闸门：prompt（默认，注入 ready 列表引导主代理按依赖派单）| off（不注入）。
+	TaskboardGateControls string `yaml:"taskboard_gate,omitempty" json:"taskboard_gate,omitempty"`
 	// EinoSkills configures CloudWeGo Eino ADK skill middleware + optional local filesystem/execute on DeepAgent.
 	EinoSkills MultiAgentEinoSkillsConfig `yaml:"eino_skills,omitempty" json:"eino_skills,omitempty"`
 	// EinoMiddleware wires optional ADK middleware (patchtoolcalls, toolsearch, plantask, reduction) and Deep extras.
@@ -1084,6 +1086,8 @@ type SecurityConfig struct {
 type DatabaseConfig struct {
 	Path            string `yaml:"path"`                        // 会话数据库路径
 	KnowledgeDBPath string `yaml:"knowledge_db_path,omitempty"` // 知识库数据库路径（可选，为空则使用会话数据库）
+	// ProcessDetailRetentionDays process_details 执行轨迹保留天数；省略或 0 表示不自动清理（与既有行为一致）。
+	ProcessDetailRetentionDays int `yaml:"process_detail_retention_days,omitempty" json:"process_detail_retention_days,omitempty"`
 }
 
 type AgentConfig struct {

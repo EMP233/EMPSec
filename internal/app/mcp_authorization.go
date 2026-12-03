@@ -117,6 +117,9 @@ func mcpToolAuthorizer(db *database.DB) func(context.Context, string, map[string
 			return authorizeProjectTool(ctx, principal, db, "project:write")
 		case builtin.ToolGetProjectFact, builtin.ToolListProjectFacts, builtin.ToolSearchProjectFacts:
 			return authorizeProjectTool(ctx, principal, db, "project:read")
+		case builtin.ToolSearchSubagentTraces, builtin.ToolListSubagentTraces, builtin.ToolGetSubagentTrace:
+			// Read-only, scoped to the current conversation by the tool itself.
+			return require("agent:execute")
 		case builtin.ToolListKnowledgeRiskTypes, builtin.ToolSearchKnowledgeBase:
 			return require("knowledge:read")
 		case builtin.ToolAnalyzeImage:

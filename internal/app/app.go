@@ -145,6 +145,9 @@ func New(cfg *config.Config, log *logger.Logger, configPath string) (*App, error
 	monitorRetention.PurgeExpired()
 	monitor.StartRetentionLoop(monitorRetention, log.Logger)
 
+	// 执行轨迹保留：默认 0 不清理；显式配置天数后随服务启动与每小时清理。
+	startProcessDetailRetention(db, cfg, log.Logger)
+
 	if err := handler.NewHITLManager(db, log.Logger).EnsureSchema(); err != nil {
 		log.Logger.Warn("初始化 HITL 表失败", zap.Error(err))
 	}
@@ -174,6 +177,7 @@ func New(cfg *config.Config, log *logger.Logger, configPath string) (*App, error
 	registerVulnerabilityTools(mcpServer, db, log.Logger)
 	registerAssetTools(mcpServer, db, log.Logger)
 	registerProjectFactTools(mcpServer, db, cfg, log.Logger)
+	registerSubagentTraceTools(mcpServer, db, log.Logger)
 	registerVisionTools(mcpServer, cfg, log.Logger)
 
 	// 创建外部MCP管理器（使用与内部MCP服务器相同的存储）
@@ -495,6 +499,7 @@ func New(cfg *config.Config, log *logger.Logger, configPath string) (*App, error
 		registerVulnerabilityTools(mcpServer, db, log.Logger)
 		registerAssetTools(mcpServer, db, log.Logger)
 		registerProjectFactTools(mcpServer, db, cfg, log.Logger)
+		registerSubagentTraceTools(mcpServer, db, log.Logger)
 		registerVisionTools(mcpServer, cfg, log.Logger)
 		return nil
 	}

@@ -24,6 +24,11 @@ const (
 	ToolDeprecateProjectFact = "deprecate_project_fact"
 	ToolRestoreProjectFact   = "restore_project_fact"
 
+	// 子代理过程轨迹工具（当前对话内、步骤粒度）
+	ToolSearchSubagentTraces = "search_subagent_traces"
+	ToolListSubagentTraces   = "list_subagent_traces"
+	ToolGetSubagentTrace     = "get_subagent_trace"
+
 	// 知识库工具
 	ToolListKnowledgeRiskTypes = "list_knowledge_risk_types"
 	ToolSearchKnowledgeBase    = "search_knowledge_base"
@@ -93,6 +98,9 @@ func IsBuiltinTool(toolName string) bool {
 		ToolSearchProjectFacts,
 		ToolDeprecateProjectFact,
 		ToolRestoreProjectFact,
+		ToolSearchSubagentTraces,
+		ToolListSubagentTraces,
+		ToolGetSubagentTrace,
 		ToolListKnowledgeRiskTypes,
 		ToolSearchKnowledgeBase,
 		ToolAnalyzeImage,
@@ -154,6 +162,9 @@ func GetAllBuiltinTools() []string {
 		ToolSearchProjectFacts,
 		ToolDeprecateProjectFact,
 		ToolRestoreProjectFact,
+		ToolSearchSubagentTraces,
+		ToolListSubagentTraces,
+		ToolGetSubagentTrace,
 		ToolListKnowledgeRiskTypes,
 		ToolSearchKnowledgeBase,
 		ToolAnalyzeImage,

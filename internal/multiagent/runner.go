@@ -464,6 +464,13 @@ func RunDeepAgent(
 			}
 		}
 	}
+	// 任务板就绪闸门（提示词引导）：把 ready/等待中的步骤注入主代理与子代理上下文。
+	if TaskboardGateEnabled(ma) && db != nil {
+		if block, err := BuildTaskboardReadyBlock(db, conversationID, projectID); err == nil && strings.TrimSpace(block) != "" {
+			orchInstruction = project.AppendSystemPromptBlock(orchInstruction, strings.TrimSpace(block))
+			taskBlackboardSupplement += strings.TrimSpace(block)
+		}
+	}
 	if mw := newAgenticTaskContextEnrichMiddleware(runtimeUserMessage, history, ma.SubAgentUserContextMaxRunesEffective(), taskBlackboardSupplement); mw != nil {
 		deepHandlers = append(deepHandlers, mw)
 	}
