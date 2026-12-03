@@ -53,7 +53,7 @@ jobs:
           set -euo pipefail
           # Minimal config.yaml so the script accepts the project directory.
           cp config.example.yaml config.yaml
-          OUT="$(./upgrade.sh --from-file /tmp/EMPSec-main.tar.gz --dry-run 2>&1)"
+          OUT="$(bash upgrade.sh --from-file /tmp/EMPSec-main.tar.gz --dry-run 2>&1)"
           printf '%s\n' "$OUT"
           echo "$OUT" | grep -q 'DRY-RUN: listing rsync changes only' || {
             echo "::error::dry-run did not reach rsync step"; exit 1;

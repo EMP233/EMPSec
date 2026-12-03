@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -43,6 +45,17 @@ func TestEinoStreamingShell_StreamsStderrBeforeStdoutEOF(t *testing.T) {
 }
 
 func TestEinoStreamingShell_SudoFailsFast(t *testing.T) {
+	// CI runner 常为免密 sudo，直接执行真实 sudo 会成功，断言拿到的是命令输出
+	// 而非密码提示。注入可控 stub 模拟无 tty 时的 sudo 报错，使测试只验证
+	// 流式 shell 能快速把 stderr 错误送出，不依赖主机的 sudo 配置。
+	stubDir := t.TempDir()
+	stub := filepath.Join(stubDir, "sudo")
+	script := "#!/bin/sh\necho 'sudo: a terminal is required to read the password; use -S' >&2\nexit 1\n"
+	if err := os.WriteFile(stub, []byte(script), 0o755); err != nil {
+		t.Fatalf("write sudo stub: %v", err)
+	}
+	t.Setenv("PATH", stubDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+
 	shell := NewEinoStreamingShell()
 	cmd := PrepareNonInteractiveShellCommand("sudo whoami && sudo cat /etc/os-release")
 	sr, err := shell.ExecuteStreaming(context.Background(), &filesystem.ExecuteRequest{Command: cmd})
