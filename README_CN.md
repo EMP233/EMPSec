@@ -241,7 +241,9 @@ chmod +x run.sh && ./run.sh
            max_completion_tokens: 16384
      ```
    - 或启动前直接编辑 `config.yaml` 文件。`ai.default_channel` 会作为新对话和未显式选择通道任务的默认模型；对话页也可以在会话设置里选择某个已保存通道。
-2. **登录系统** - 首次启动时控制台会显示自动生成的 `admin` 初始密码；也可在「平台权限 → 用户管理」中创建账号
+2. **登录系统**
+   - 默认本地认证：首次启动时控制台会显示自动生成的 `admin` 初始密码；也可在「平台权限 → 用户管理」中创建账号。
+   - 主站联邦认证（可选）：开启 `main_site.enabled` 后，可直接使用主站账号密码登录 EMPSec。登录后系统会自动读取该账号的 memory MCP token 并注入当前会话；若尚未申请 token，会弹窗引导申请或手动填写，完成前限制使用。配置与接口契约见[主站联邦登录](docs/zh-CN/main-site-federation.md)。
 3. **安装安全工具（可选）** - 按需安装 `tools/` 目录中的工具；未安装的工具在执行时会自动跳过或改用替代方案。常用示例：
 
    **macOS（Homebrew）：**
@@ -315,7 +317,7 @@ ai:
 
 - **新用户：** [部署指南](docs/zh-CN/deployment.md) → [配置参考](docs/zh-CN/configuration.md) → [排错指南](docs/zh-CN/troubleshooting.md)
 - **运维人员：** [配置画像](docs/zh-CN/configuration-profiles.md) → [安全加固](docs/zh-CN/security-hardening.md) → [运维 Runbooks](docs/zh-CN/runbooks.md)
-- **集成开发：** [API 参考](docs/zh-CN/api-reference.md) → [API Recipes](docs/zh-CN/api-recipes.md) → [MCP 联邦](docs/zh-CN/mcp-federation.md)
+- **集成开发：** [API 参考](docs/zh-CN/api-reference.md) → [API Recipes](docs/zh-CN/api-recipes.md) → [MCP 联邦](docs/zh-CN/mcp-federation.md) → [主站联邦登录](docs/zh-CN/main-site-federation.md)
 - **项目贡献：** [开发者指南](docs/zh-CN/developer-guide.md) → [测试指南](docs/zh-CN/testing.md) → [贡献规范](docs/zh-CN/contributing-guide.md)
 - **全部专题：** [中文文档](docs/zh-CN/README.md) · [双语文档索引](docs/README.md)
 
