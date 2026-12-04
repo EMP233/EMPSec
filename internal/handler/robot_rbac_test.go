@@ -128,11 +128,11 @@ func TestRobotServiceAccountRequiresExactSenderAllowlist(t *testing.T) {
 
 	adminCfg := &config.Config{}
 	adminCfg.Robots.Lark.Auth = config.RobotAuthorizationConfig{
-		Mode: config.RobotAuthModeServiceAccount, ServiceUserID: "admin",
+		Mode: config.RobotAuthModeServiceAccount, ServiceUserID: "empsec",
 		AllowedExternalUsers: []string{"t:tenant|u:owner"},
 	}
 	adminHandler := NewRobotHandler(adminCfg, db, nil, zap.NewNop())
-	if got := adminHandler.HandleMessage("lark", "t:tenant|u:owner", "身份"); !strings.Contains(got, "admin") || !strings.Contains(got, "鉴权状态：已授权") {
-		t.Fatalf("allowlisted admin service account was denied: %s", got)
+	if got := adminHandler.HandleMessage("lark", "t:tenant|u:owner", "身份"); !strings.Contains(got, "empsec") || !strings.Contains(got, "鉴权状态：已授权") {
+		t.Fatalf("allowlisted empsec service account was denied: %s", got)
 	}
 }
