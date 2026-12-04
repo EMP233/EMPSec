@@ -69,9 +69,9 @@
   "login": {
     "title": "Sign in to EMPSec",
     "titlePrefix": "Sign in to",
-    "subtitle": "Sign in with a platform account. The default administrator is admin.",
+    "subtitle": "Sign in with a platform account. The default administrator is empsec.",
     "usernameLabel": "Username",
-    "usernamePlaceholder": "admin",
+    "usernamePlaceholder": "empsec",
     "passwordLabel": "Password",
     "passwordPlaceholder": "Enter password",
     "submit": "Sign in",

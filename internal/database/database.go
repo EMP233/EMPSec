@@ -627,7 +627,7 @@ func (db *DB) initTables() error {
 		category TEXT NOT NULL,
 		action TEXT NOT NULL,
 		result TEXT NOT NULL,
-		actor TEXT NOT NULL DEFAULT 'admin',
+		actor TEXT NOT NULL DEFAULT 'empsec',
 		session_hint TEXT,
 		client_ip TEXT,
 		user_agent TEXT,

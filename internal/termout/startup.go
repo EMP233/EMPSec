@@ -47,7 +47,7 @@ func PrintStartupWebUI(opts StartupWebUIOptions) {
 		s.Println(s.Dim("  Redirect ") + fmt.Sprintf("http://127.0.0.1:%d/ → HTTPS", port))
 	}
 	if p := strings.TrimSpace(opts.AdminPassword); p != "" {
-		s.Println(s.Dim("  Login    ") + s.Bold(s.White("admin")) + s.Dim(" / ") + s.Bold(s.Yellow(p)) + s.Dim("  (config.yaml 默认密码；如已在界面改密则以新密码为准)"))
+		s.Println(s.Dim("  Login    ") + s.Bold(s.White("empsec")) + s.Dim(" / ") + s.Bold(s.Yellow(p)) + s.Dim("  (config.yaml 默认密码；如已在界面改密则以新密码为准)"))
 	}
 	s.BlankLine()
 }
@@ -62,7 +62,7 @@ func PrintBootstrapAdminCredentials(password string) {
 	s := New(os.Stdout)
 	s.Println(s.Bold(s.Yellow("ADMIN SETUP REQUIRED")))
 	s.Println(s.Dim(strings.Repeat("─", 60)))
-	s.Println(s.Dim("  Username  ") + s.Bold(s.White("admin")))
+	s.Println(s.Dim("  Username  ") + s.Bold(s.White("empsec")))
 	s.Println(s.Dim("  Password  ") + s.Bold(s.Yellow(password)))
 	s.BlankLine()
 	s.Println(s.Yellow("  ! ") + s.White("Store this password securely. It is shown only once."))

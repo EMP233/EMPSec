@@ -10,10 +10,10 @@
 | # | 决策点 | 结论 |
 |---|---|---|
 | 1 | 新接口部署位置 | memory 站点目录新增独立入口 `empsec_api.php`（16666），不碰 `api.php` 的 console 通道 |
-| 2 | `auth.mode` | `hybrid`：主站认证为主 + 本地 admin 应急兜底 |
+| 2 | `auth.mode` | `hybrid`：主站认证为主 + 本地 empsec 应急兜底 |
 | 3 | 「凭证」定义 | 登录响应签发短期 `ticket`（身份凭证），**不返回 MCP token 明文**；token 由服务端后续接口取回 |
 | 4 | 影子用户映射 | 主站用户统一映射为本地普通用户；主站 `role=2` 是否提权由显式 `role_mapping` 配置，默认不提权 |
-| 5 | 主站不可达 | 拒绝主站账号登录并明确提示；本地 admin 可兜底；不绕过 token 闸门 |
+| 5 | 主站不可达 | 拒绝主站账号登录并明确提示；本地 empsec 可兜底；不绕过 token 闸门 |
 | 6 | 阻断响应 | `HTTP 428` + `{code:"MCP_TOKEN_REQUIRED"}` |
 | 7 | 传输加密 | **本次不做**（现网 http 保持），改为限来源 IP + HMAC 签名 + nonce 防重放 |
 
@@ -152,9 +152,9 @@ ticket = base64url("<uid>|<exp>|<nonce>") + "." + base64url(HMAC_SHA256(shared_s
 ```
 
 `hybrid` 逻辑：
-1. `mode=local` 或用户名命中本地保留账号（默认 `admin`）→ 走本地 RBAC 认证；
+1. `mode=local` 或用户名命中本地保留账号（默认 `empsec`）→ 走本地 RBAC 认证；
 2. 否则走主站 `login`，成功则惰性创建影子用户 `mainsite:<uid>`（普通角色），本地会话字段回填；
-3. 主站不可达 → 主站账号登录失败并提示；本地 admin 仍可登。
+3. 主站不可达 → 主站账号登录失败并提示；本地 empsec 仍可登。
 
 ### 3.2 `GET /api/mcp-token/status`
 
@@ -213,7 +213,7 @@ ticket = base64url("<uid>|<exp>|<nonce>") + "." + base64url(HMAC_SHA256(shared_s
 
 | 场景 | 处理 |
 |---|---|
-| 主站不可达/超时/5xx | 主站账号登录失败并明确提示；`hybrid` 下本地 admin 可兜底；不绕过 gate |
+| 主站不可达/超时/5xx | 主站账号登录失败并明确提示；`hybrid` 下本地 empsec 可兜底；不绕过 gate |
 | 密码错/账号禁用 | 统一文案不泄露账号枚举；沿用 `usleep(300000)` + `login_logs` |
 | 签名错/重放 | 401 + 审计，不计入登录成功 |
 | ticket 过期 | 静默 `ticket_refresh`；失败则要求重新登录 |

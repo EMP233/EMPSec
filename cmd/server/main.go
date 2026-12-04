@@ -184,7 +184,7 @@ func runResetAdminPassword(cfg *config.Config) error {
 	}
 	defer func() { _ = db.Close() }()
 
-	admin, err := db.GetRBACUserByUsername("admin")
+	admin, err := db.GetRBACUserByUsername("empsec")
 	if err != nil {
 		return fmt.Errorf("built-in admin account was not found; start the service once to initialize it first: %w", err)
 	}

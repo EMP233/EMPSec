@@ -69,9 +69,9 @@
   "login": {
     "title": "登录 EMPSec",
     "titlePrefix": "登录",
-    "subtitle": "使用平台账号登录，默认管理员为 admin。",
+    "subtitle": "使用平台账号登录，默认管理员为 empsec。",
     "usernameLabel": "用户名",
-    "usernamePlaceholder": "admin",
+    "usernamePlaceholder": "empsec",
     "passwordLabel": "密码",
     "passwordPlaceholder": "输入登录密码",
     "submit": "登录",

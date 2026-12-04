@@ -220,7 +220,7 @@ The `run.sh` script will automatically:
 
 1. Confirm the terminal displays `● ONLINE` followed by the actual Web UI URL.
 2. Open that URL; the default HTTPS mode uses a local self-signed certificate, so accept the browser warning once.
-3. On a new installation, store the one-time `admin` password shown under `ADMIN SETUP REQUIRED`, sign in, and change it immediately.
+3. On a new installation, store the one-time `empsec` account password shown under `ADMIN SETUP REQUIRED`, sign in, and change it immediately.
 
 **Networking defaults:** `run.sh` starts the server with **`--https`** and the repo **`config.yaml`** (local self-signed TLS; better for many concurrent streams). Use **`./run.sh --http`** for plain HTTP. In production, set **`server.tls_cert_path`** / **`server.tls_key_path`** in **`config.yaml`** (see comments there). For manual runs, add **`--https`** or **`EMPSEC_HTTPS=1`**; if **`-config`** is wrong, the binary prints a short usage hint on stderr.
 
@@ -242,7 +242,7 @@ The `run.sh` script will automatically:
            max_completion_tokens: 16384
      ```
    - Or edit `config.yaml` directly before launching. `ai.default_channel` is used for new conversations and tasks that do not explicitly select a channel; the chat page can also select any saved channel per session.
-2. **Login** - On first startup the console prints an auto-generated initial `admin` password; create accounts from **Platform permissions → User management**
+2. **Login** - On first startup the console prints an auto-generated initial password for the `empsec` account; create accounts from **Platform permissions → User management**
 3. **Install security tools (optional)** - Install tools from `tools/` as needed; missing tools are skipped or substituted at runtime. Common examples:
 
    **macOS (Homebrew):**

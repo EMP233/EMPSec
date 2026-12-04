@@ -24,7 +24,7 @@ func TestAttachRBACStoreBootstrapsAdminPassword(t *testing.T) {
 	if generated == "" {
 		t.Fatal("expected generated admin password on first bootstrap")
 	}
-	if !manager.CheckUserPassword("admin", generated) {
+	if !manager.CheckUserPassword("empsec", generated) {
 		t.Fatal("generated password should authenticate admin")
 	}
 
@@ -53,10 +53,10 @@ func TestAttachRBACStoreUsesConfiguredBootstrapPassword(t *testing.T) {
 	if generated != "test-bootstrap-pwd-2026" {
 		t.Fatalf("expected configured password, got %q", generated)
 	}
-	if !manager.CheckUserPassword("admin", "test-bootstrap-pwd-2026") {
+	if !manager.CheckUserPassword("empsec", "test-bootstrap-pwd-2026") {
 		t.Fatal("configured password should authenticate admin")
 	}
-	if manager.CheckUserPassword("admin", "wrong-password") {
+	if manager.CheckUserPassword("empsec", "wrong-password") {
 		t.Fatal("wrong password must not authenticate")
 	}
 
@@ -70,7 +70,7 @@ func TestAttachRBACStoreUsesConfiguredBootstrapPassword(t *testing.T) {
 	if again != "" {
 		t.Fatalf("expected no password on second bootstrap, got %q", again)
 	}
-	if !second.CheckUserPassword("admin", "test-bootstrap-pwd-2026") {
+	if !second.CheckUserPassword("empsec", "test-bootstrap-pwd-2026") {
 		t.Fatal("existing admin password must not be overwritten by config")
 	}
 }

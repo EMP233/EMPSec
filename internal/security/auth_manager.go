@@ -145,7 +145,7 @@ func (a *AuthManager) authenticateSession(username, password string) (Session, e
 
 	username = strings.TrimSpace(strings.ToLower(username))
 	if username == "" {
-		username = "admin"
+		username = "empsec"
 	}
 	user, err := db.GetRBACUserByUsername(username)
 	if err != nil {
@@ -210,7 +210,7 @@ func (a *AuthManager) ValidateToken(token string) (Session, bool) {
 
 // CheckPassword verifies whether the provided password matches the current password.
 func (a *AuthManager) CheckPassword(password string) bool {
-	return a.CheckUserPassword("admin", password)
+	return a.CheckUserPassword("empsec", password)
 }
 
 // CheckUserPassword verifies whether the provided password matches a user.

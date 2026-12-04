@@ -67,7 +67,7 @@ func (s *Service) Record(c *gin.Context, e Entry) {
 			e.Actor = strings.TrimSpace(c.GetString(security.ContextUsernameKey))
 		}
 		if e.Actor == "" {
-			e.Actor = "admin"
+			e.Actor = "empsec"
 		}
 	}
 	maxDetail := s.cfg.Audit.MaxDetailBytesEffective()

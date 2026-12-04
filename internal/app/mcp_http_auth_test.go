@@ -32,7 +32,7 @@ func TestStandaloneMCPPrefersUserRBACAndDisablesGlobalTokenByDefault(t *testing.
 	if err := db.UpdateRBACAdminPassword(hash); err != nil {
 		t.Fatal(err)
 	}
-	token, _, err := auth.Authenticate("admin", "admin-secret")
+	token, _, err := auth.Authenticate("empsec", "admin-secret")
 	if err != nil {
 		t.Fatal(err)
 	}

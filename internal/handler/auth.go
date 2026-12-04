@@ -151,9 +151,11 @@ func (h *AuthHandler) Login(c *gin.Context) {
 }
 
 // isLocalReservedAccount 本地保留账号始终走本地认证（应急兜底）。
+// isLocalReservedAccount 标记强制走本地认证的账号名。
+// 内置管理员账号已改名为 empsec；admin 不再保留，便于主站 admin 账号走联邦登录。
 func isLocalReservedAccount(username string) bool {
 	u := strings.ToLower(strings.TrimSpace(username))
-	return u == "" || u == "admin"
+	return u == "" || u == "empsec"
 }
 
 // loginViaMainSite 主站认证 + 影子用户 + 会话创建。
@@ -270,7 +272,7 @@ func (h *AuthHandler) ChangePassword(c *gin.Context) {
 
 	session, _ := security.CurrentSession(c)
 	if session.Username == "" {
-		session.Username = "admin"
+		session.Username = "empsec"
 	}
 	if !h.manager.CheckUserPassword(session.Username, oldPassword) {
 		if h.audit != nil {
@@ -287,7 +289,7 @@ func (h *AuthHandler) ChangePassword(c *gin.Context) {
 	}
 
 	if session.UserID == "" {
-		session.UserID = "admin"
+		session.UserID = "empsec"
 	}
 	if err := h.manager.UpdateUserPassword(session.UserID, newPassword); err != nil {
 		if h.logger != nil {

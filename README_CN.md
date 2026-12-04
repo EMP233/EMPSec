@@ -219,7 +219,7 @@ chmod +x run.sh && ./run.sh
 
 1. 确认终端显示 `● ONLINE`，并在其后给出实际 Web UI 地址。
 2. 打开该地址；默认 HTTPS 使用本地自签证书，首次访问需接受一次浏览器证书提示。
-3. 全新安装时，妥善保存 `ADMIN SETUP REQUIRED` 下仅展示一次的 `admin` 密码，登录后立即修改。
+3. 全新安装时，妥善保存 `ADMIN SETUP REQUIRED` 下仅展示一次的 `empsec` 账号密码，登录后立即修改。
 
 **网络默认：** `run.sh` 会以 **`--https`** 并传入项目根 **`config.yaml`** 启动（本机自签证书，多路流式场景更稳）。只要明文 HTTP 用 **`./run.sh --http`**。生产环境在 **`config.yaml`** 的 **`server.tls_cert_path` / `server.tls_key_path`** 配正式证书（见文件内注释）。手动启动可加 **`--https`** 或环境变量 **`EMPSEC_HTTPS=1`**；`-config` 写错时程序会在终端提示正确写法。
 
@@ -242,7 +242,7 @@ chmod +x run.sh && ./run.sh
      ```
    - 或启动前直接编辑 `config.yaml` 文件。`ai.default_channel` 会作为新对话和未显式选择通道任务的默认模型；对话页也可以在会话设置里选择某个已保存通道。
 2. **登录系统**
-   - 默认本地认证：首次启动时控制台会显示自动生成的 `admin` 初始密码；也可在「平台权限 → 用户管理」中创建账号。
+   - 默认本地认证：首次启动时控制台会显示自动生成的 `empsec` 账号初始密码；也可在「平台权限 → 用户管理」中创建账号。
    - 主站联邦认证（可选）：开启 `main_site.enabled` 后，可直接使用主站账号密码登录 EMPSec。登录后系统会自动读取该账号的 memory MCP token 并注入当前会话；若尚未申请 token，会弹窗引导申请或手动填写，完成前限制使用。配置与接口契约见[主站联邦登录](docs/zh-CN/main-site-federation.md)。
 3. **安装安全工具（可选）** - 按需安装 `tools/` 目录中的工具；未安装的工具在执行时会自动跳过或改用替代方案。常用示例：
 

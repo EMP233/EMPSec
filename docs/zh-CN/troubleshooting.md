@@ -23,16 +23,16 @@ https://127.0.0.1:8080/
 
 检查：
 
-- RBAC 用户密码是否正确（默认 `admin`；首次启动密码见控制台输出）。
+- RBAC 用户密码是否正确（内置账号默认 `empsec`；首次启动密码见控制台输出）。
 - 是否修改密码后旧会话已失效，需重新登录。
 - 浏览器 Cookie 是否异常，可尝试无痕窗口。
 - 审计日志中是否有登录失败节流。
 
-### 忘记 `admin` 密码
+### 忘记 `empsec` 密码
 
 如果仍有其他具备 `rbac:write` 权限的管理员账号，优先在 **平台权限 → 用户管理** 中重置密码。
 
-如果没有可用的管理员会话，可在服务器上紧急重置内置 `admin` 账号。在项目根目录执行：
+如果没有可用的管理员会话，可在服务器上紧急重置内置 `empsec` 账号。在项目根目录执行：
 
 ```bash
 ./run.sh --reset-admin-password
@@ -43,7 +43,7 @@ https://127.0.0.1:8080/
 如果无法使用 `run.sh`，也可以手动执行以下命令，按提示输入并确认新密码：
 
 ```bash
-HASH=$(htpasswd -nBC 10 '' | cut -d: -f2 | tr -d '\n') && sqlite3 data/conversations.db "UPDATE rbac_users SET password_hash='$HASH', updated_at=CURRENT_TIMESTAMP WHERE id='admin' AND username='admin' AND is_builtin=1; SELECT changes();"
+HASH=$(htpasswd -nBC 10 '' | cut -d: -f2 | tr -d '\n') && sqlite3 data/conversations.db "UPDATE rbac_users SET password_hash='$HASH', updated_at=CURRENT_TIMESTAMP WHERE id='empsec' AND username='empsec' AND is_builtin=1; SELECT changes();"
 ```
 
 输出 `1` 表示修改成功。该命令需要 `sqlite3` 和 `htpasswd`；如果 `config.yaml` 中的 `database.path` 不是默认值，请替换 `data/conversations.db`。密码输入不会显示，也不会写入 Shell 历史。

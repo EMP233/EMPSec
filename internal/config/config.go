@@ -1302,15 +1302,15 @@ func normalizeHitlModeForPrompt(mode string) string {
 type AuthConfig struct {
 	SessionDurationHours int `yaml:"session_duration_hours" json:"session_duration_hours"`
 
-	// Mode 认证模式：local（仅本地）/ hybrid（主站优先+本地 admin 兜底，默认）/ mainsite（仅主站）。
+	// Mode 认证模式：local（仅本地）/ hybrid（主站优先+本地 empsec 兜底，默认）/ mainsite（仅主站）。
 	Mode string `yaml:"mode,omitempty" json:"mode,omitempty"`
 	// RoleMapping 主站 role（字符串形式的数字）→ 本地角色 ID 列表。默认空=主站用户一律普通权限。
 	RoleMapping map[string][]string `yaml:"role_mapping,omitempty" json:"role_mapping,omitempty"`
 
-	// DefaultAdminPassword pins the built-in admin's initial password.
+	// DefaultAdminPassword pins the built-in empsec account's initial password.
 	// Empty (default) keeps the original behaviour: a random one-time password is
 	// generated and printed on first startup. It is applied only when the built-in
-	// admin has no password yet (fresh database); it never overwrites a password
+	// empsec account has no password yet (fresh database); it never overwrites a password
 	// changed later in Settings. json:"-" keeps the plaintext out of /api/config.
 	DefaultAdminPassword string `yaml:"default_admin_password,omitempty" json:"-"`
 }

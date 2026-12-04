@@ -239,7 +239,7 @@ func (db *DB) RBACNeedsAdminPassword() (bool, error) {
 	var hash sql.NullString
 	err := db.QueryRow(`
 		SELECT password_hash FROM rbac_users
-		WHERE username = 'admin' AND is_builtin = 1
+		WHERE username = 'empsec' AND is_builtin = 1
 		LIMIT 1
 	`).Scan(&hash)
 	if err == sql.ErrNoRows {
@@ -328,15 +328,15 @@ func (db *DB) BootstrapRBAC(adminPasswordHash string, permissions map[string]str
 		}
 		if _, err := tx.Exec(`
 			INSERT INTO rbac_users (id, username, display_name, password_hash, enabled, is_builtin, created_at, updated_at)
-			VALUES (?, 'admin', '管理员', ?, 1, 1, ?, ?)
-		`, "admin", adminPasswordHash, now, now); err != nil {
+			VALUES (?, 'empsec', '管理员', ?, 1, 1, ?, ?)
+		`, "empsec", adminPasswordHash, now, now); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(`INSERT OR IGNORE INTO rbac_user_roles (user_id, role_id, created_at) VALUES ('admin', ?, ?)`, RBACSystemRoleAdmin, now); err != nil {
+		if _, err := tx.Exec(`INSERT OR IGNORE INTO rbac_user_roles (user_id, role_id, created_at) VALUES ('empsec', ?, ?)`, RBACSystemRoleAdmin, now); err != nil {
 			return err
 		}
 	} else if strings.TrimSpace(adminPasswordHash) != "" {
-		if _, err := tx.Exec(`UPDATE rbac_users SET password_hash = ?, updated_at = ? WHERE username = 'admin' AND is_builtin = 1 AND (password_hash = '' OR password_hash IS NULL)`, adminPasswordHash, now); err != nil {
+		if _, err := tx.Exec(`UPDATE rbac_users SET password_hash = ?, updated_at = ? WHERE username = 'empsec' AND is_builtin = 1 AND (password_hash = '' OR password_hash IS NULL)`, adminPasswordHash, now); err != nil {
 			return err
 		}
 	}
@@ -1259,7 +1259,7 @@ func (db *DB) UpdateRBACUserPassword(userID, passwordHash string) error {
 }
 
 func (db *DB) UpdateRBACAdminPassword(passwordHash string) error {
-	return db.UpdateRBACUserPassword("admin", passwordHash)
+	return db.UpdateRBACUserPassword("empsec", passwordHash)
 }
 
 func (db *DB) CreateRBACUser(username, displayName, passwordHash string, enabled bool, roleIDs []string) (*RBACUser, error) {
@@ -1333,7 +1333,7 @@ func (db *DB) UpdateRBACUser(userID, displayName string, enabled *bool, roleIDs 
 
 func (db *DB) DeleteRBACUser(userID string) error {
 	userID = strings.TrimSpace(userID)
-	if userID == "" || userID == "admin" {
+	if userID == "" || userID == "empsec" {
 		return errors.New("cannot delete this user")
 	}
 	_, err := db.Exec(`DELETE FROM rbac_users WHERE id = ? AND is_builtin = 0`, userID)
