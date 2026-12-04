@@ -473,5 +473,12 @@ func (h *headerRoundTripper) RoundTrip(req *http.Request) (*http.Response, error
 	for k, v := range h.headers {
 		req.Header.Set(k, v)
 	}
+	// 会话级 token 覆盖：仅当请求目标 host 与注入时声明的 targetHost 一致时才覆盖。
+	// SDK 的 streamable/sse transport 用 http.NewRequestWithContext(ctx, ...)，
+	// 因此 req.Context() 携带上游注入的 token；stdio/其它 MCP 不受影响。
+	if override := MCPTokenOverrideFromContext(req.Context()); override != nil &&
+		req.URL != nil && strings.EqualFold(req.URL.Host, override.TargetHost) {
+		req.Header.Set("Authorization", "Bearer "+override.Token)
+	}
 	return h.base.RoundTrip(req)
 }

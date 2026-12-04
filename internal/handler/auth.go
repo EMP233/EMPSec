@@ -1,12 +1,17 @@
 package handler
 
 import (
+	"context"
+	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
 	"empsec/internal/audit"
 	"empsec/internal/config"
+	"empsec/internal/database"
+	"empsec/internal/mainsite"
 	"empsec/internal/security"
 
 	"github.com/gin-gonic/gin"
@@ -20,7 +25,11 @@ type AuthHandler struct {
 	configPath string
 	logger     *zap.Logger
 	audit      *audit.Service
+	mainClient *mainsite.Client // 主站联邦客户端；nil 表示未启用
 }
+
+// SetMainSiteClient 注入主站联邦客户端（由 app 层在配置启用时构造）。
+func (h *AuthHandler) SetMainSiteClient(c *mainsite.Client) { h.mainClient = c }
 
 // SetAudit wires platform audit logging.
 func (h *AuthHandler) SetAudit(s *audit.Service) {
@@ -40,6 +49,7 @@ func NewAuthHandler(manager *security.AuthManager, cfg *config.Config, configPat
 type loginRequest struct {
 	Username string `json:"username"`
 	Password string `json:"password" binding:"required"`
+	Mode     string `json:"mode,omitempty"` // local=强制本地登录
 }
 
 type changePasswordRequest struct {
@@ -48,6 +58,7 @@ type changePasswordRequest struct {
 }
 
 // Login verifies password and returns a session token.
+// 主站联邦启用时：非本地保留账号走主站认证；本地 admin 与 mode=local 仍走本地 RBAC。
 func (h *AuthHandler) Login(c *gin.Context) {
 	var req loginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -55,7 +66,22 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
-	token, expiresAt, err := h.manager.Authenticate(req.Username, req.Password)
+	username := strings.TrimSpace(req.Username)
+	useMainSite := h.mainClient != nil &&
+		!strings.EqualFold(req.Mode, "local") &&
+		!isLocalReservedAccount(username) &&
+		h.config.MainSite.EffectiveMode(h.config.Auth.Mode) != "local"
+
+	var token string
+	var expiresAt time.Time
+	var err error
+	var mainResult *mainsite.LoginResult
+
+	if useMainSite {
+		token, expiresAt, mainResult, err = h.loginViaMainSite(c.Request.Context(), username, req.Password)
+	} else {
+		token, expiresAt, err = h.manager.Authenticate(username, req.Password)
+	}
 	if err != nil {
 		if h.audit != nil {
 			h.audit.Record(c, audit.Entry{
@@ -63,11 +89,20 @@ func (h *AuthHandler) Login(c *gin.Context) {
 				Category: "auth",
 				Action:   "login",
 				Result:   "failure",
-				Message:  "登录失败：密码错误",
-				Actor:    strings.TrimSpace(req.Username),
+				Message:  "登录失败：" + err.Error(),
+				Actor:    username,
 			})
 		}
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "密码错误"})
+		status, code, msg := http.StatusUnauthorized, "AUTH_FAILED", "用户名或密码错误"
+		var apiErr *mainsite.APIError
+		if errors.As(err, &apiErr) {
+			status = apiErr.HTTP
+			code = string(apiErr.Code)
+			msg = apiErr.Message
+		} else if errors.Is(err, mainsite.ErrUnavailable) {
+			status, code, msg = http.StatusBadGateway, "MAIN_SITE_UNAVAILABLE", "主站暂不可用，请稍后重试或使用本地管理员账号"
+		}
+		c.JSON(status, gin.H{"code": code, "error": msg})
 		return
 	}
 	session, _ := h.manager.ValidateToken(token)
@@ -81,12 +116,13 @@ func (h *AuthHandler) Login(c *gin.Context) {
 			Message:     "登录成功",
 			Actor:       session.Username,
 			Detail: map[string]interface{}{
-				"expires_at": expiresAt.UTC().Format(time.RFC3339),
+				"expires_at":  expiresAt.UTC().Format(time.RFC3339),
+				"auth_source": session.AuthSource,
 			},
 		})
 	}
 
-	c.JSON(http.StatusOK, gin.H{
+	resp := gin.H{
 		"token":               token,
 		"expires_at":          expiresAt.UTC().Format(time.RFC3339),
 		"session_duration_hr": h.manager.SessionDurationHours(),
@@ -99,7 +135,87 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		"permissions":       permissionKeys(session.Permissions),
 		"permission_scopes": session.PermissionScopes,
 		"scope":             session.Scope,
+		"auth_source":       session.AuthSource,
+	}
+	if mainResult != nil {
+		state := mainResult.MCPState.State
+		if state == "" {
+			state = "none"
+		}
+		// 不返回明文：用前 4+后 4 掩码展示
+		resp["mcp_state"] = gin.H{"state": state, "masked": maskToken(mainResult.MCPState.Token)}
+	} else {
+		resp["mcp_state"] = gin.H{"state": "none"}
+	}
+	c.JSON(http.StatusOK, resp)
+}
+
+// isLocalReservedAccount 本地保留账号始终走本地认证（应急兜底）。
+func isLocalReservedAccount(username string) bool {
+	u := strings.ToLower(strings.TrimSpace(username))
+	return u == "" || u == "admin"
+}
+
+// loginViaMainSite 主站认证 + 影子用户 + 会话创建。
+func (h *AuthHandler) loginViaMainSite(ctx context.Context, username, password string) (string, time.Time, *mainsite.LoginResult, error) {
+	result, err := h.mainClient.Login(ctx, username, password)
+	if err != nil {
+		return "", time.Time{}, nil, err
+	}
+	// 角色映射：主站 role → 本地角色 ID；默认 operator（可执行工作流，不能管账号）
+	roleIDs := []string{database.RBACSystemRoleOperator}
+	if mapped, ok := h.config.Auth.RoleMapping[strconv.Itoa(result.Role)]; ok && len(mapped) > 0 {
+		roleIDs = mapped
+	}
+	shadow, err := h.manager.EnsureShadowUser(result.UID, result.Username, roleIDs)
+	if err != nil {
+		if h.logger != nil {
+			h.logger.Error("创建主站影子用户失败", zap.Error(err))
+		}
+		return "", time.Time{}, nil, err
+	}
+	access, err := h.manager.ResolveAccessByUserID(shadow.ID)
+	if err != nil {
+		return "", time.Time{}, nil, err
+	}
+	roleIDList := make([]string, 0, len(access.Roles))
+	for _, role := range access.Roles {
+		roleIDList = append(roleIDList, role.ID)
+	}
+	masked := ""
+	if result.MCPState.Token != "" {
+		masked = maskToken(result.MCPState.Token)
+	}
+	token, expiresAt, err := h.manager.CreateMainSiteSession(security.MainSiteSessionParams{
+		UserID:           shadow.ID,
+		Username:         shadow.Username,
+		DisplayName:      shadow.DisplayName,
+		Roles:            roleIDList,
+		Permissions:      access.Permissions,
+		PermissionScopes: access.PermissionScopes,
+		Scope:            access.Scope,
+		MainSiteUID:      result.UID,
+		Ticket:           result.Ticket,
+		TicketTTLSeconds: int(result.TicketExpiresAt - time.Now().Unix()),
+		MCPState:         result.MCPState.State,
+		MCPMasked:        masked,
 	})
+	if err != nil {
+		return "", time.Time{}, nil, err
+	}
+	// 已申请 token → 自动注入会话（内存），前端仍只见掩码
+	if result.MCPState.State == "active" && result.MCPState.Token != "" {
+		h.manager.BindMCPToken(token, result.MCPState.Token, masked, "active")
+	}
+	return token, expiresAt, result, nil
+}
+
+func maskToken(token string) string {
+	token = strings.TrimSpace(token)
+	if len(token) <= 8 {
+		return "****"
+	}
+	return token[:4] + "****" + token[len(token)-4:]
 }
 
 // Logout revokes the current session token.
@@ -223,6 +339,8 @@ func (h *AuthHandler) Validate(c *gin.Context) {
 		"permissions":       permissionKeys(session.Permissions),
 		"permission_scopes": session.PermissionScopes,
 		"scope":             session.Scope,
+		"auth_source":       session.AuthSource,
+		"mcp_state":         gin.H{"state": session.MCPState, "masked": session.MCPMasked, "bound": session.MCPTokenBound()},
 	})
 }
 

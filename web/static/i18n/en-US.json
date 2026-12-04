@@ -77,6 +77,26 @@
     "submit": "Sign in",
     "originNote": "This product is derived from CyberStrikeAI. See NOTICE."
   },
+  "mcpTokenGate": {
+    "title": "Bind Experience Library Token",
+    "subtitle": "Using the experience library requires binding your personal Token. Platform features stay locked until it is bound.",
+    "hint": "Your account has no experience library Token yet. Apply in one click or use an existing Token.",
+    "hintSelfDisabled": "Self-service issuance is disabled. Ask an administrator to issue a Token, then paste it here.",
+    "hintExpired": "Your previous Token is no longer valid. Apply for a new one or bind a replacement.",
+    "currentMasked": "Current: {{masked}}",
+    "applyBtn": "Apply for Token",
+    "orUseExisting": "or paste an existing Token",
+    "tokenPlaceholder": "Paste experience library Token",
+    "bindBtn": "Bind Existing Token",
+    "consoleHint": "No Token? Visit the",
+    "consoleHint2": "to apply",
+    "logoutBtn": "Sign out",
+    "applyFailed": "Application failed. Please try again later.",
+    "bindFailed": "Binding failed. Please check the Token.",
+    "enterToken": "Please enter a Token",
+    "networkFailed": "Network error. Please try again later.",
+    "boundOk": "Experience library Token bound"
+  },
   "nav": {
     "security": "Security",
     "toolGuard": "Call blocking",

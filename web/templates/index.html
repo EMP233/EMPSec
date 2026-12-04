@@ -69,6 +69,32 @@
         </div>
     </div>
 
+    <!-- 经验库 Token 绑定闸门：未完成前不可使用平台功能（无关闭按钮） -->
+    <div id="mcp-token-overlay" class="login-overlay" style="display: none;">
+        <div class="login-card">
+            <div class="login-brand">
+                <h2 class="login-title" data-i18n="mcpTokenGate.title">绑定经验库 Token</h2>
+                <p class="login-subtitle" data-i18n="mcpTokenGate.subtitle">使用经验库需要先绑定你的专属 Token，完成前无法使用平台功能。</p>
+            </div>
+            <div id="mcp-token-state" class="login-form" style="display:block;">
+                <p id="mcp-token-hint" data-i18n="mcpTokenGate.hint" style="font-size:13px;line-height:1.7;color:#cbd5e1;margin:0 0 16px;">当前账号尚未申请经验库 Token，请一键申请或使用已有 Token。</p>
+                <div id="mcp-token-error" class="login-error" role="alert" style="display: none;"></div>
+                <button type="button" id="mcp-token-apply-btn" class="btn-primary login-submit" data-i18n="mcpTokenGate.applyBtn" style="margin-bottom:10px;">一键申请 Token</button>
+                <div style="display:flex;gap:8px;align-items:center;margin:12px 0;">
+                    <span data-i18n="mcpTokenGate.orUseExisting" style="font-size:12px;color:#94a3b8;">或填写已有 Token</span>
+                </div>
+                <input type="text" id="mcp-token-input" placeholder="粘贴经验库 Token" autocomplete="off" data-i18n="mcpTokenGate.tokenPlaceholder" data-i18n-attr="placeholder" style="width:100%;box-sizing:border-box;margin-bottom:10px;" />
+                <button type="button" id="mcp-token-bind-btn" class="btn-secondary" data-i18n="mcpTokenGate.bindBtn" style="width:100%;margin-bottom:12px;">绑定已有 Token</button>
+                <p style="font-size:11px;line-height:1.6;color:#94a3b8;text-align:center;margin:0;">
+                    <span data-i18n="mcpTokenGate.consoleHint">没有 Token？前往</span>
+                    <a href="http://resource.emp233.top/" target="_blank" rel="noopener" style="color:#60a5fa;">经验库控制台</a>
+                    <span data-i18n="mcpTokenGate.consoleHint2">申请</span>
+                </p>
+            </div>
+            <button type="button" id="mcp-token-logout-btn" class="btn-secondary" data-i18n="mcpTokenGate.logoutBtn" style="width:100%;margin-top:18px;font-size:12px;">退出登录</button>
+        </div>
+    </div>
+
     <div class="container">
         <header>
             <div class="header-content">
@@ -6872,6 +6898,7 @@
     <script src="/static/js/theme.js"></script>
     <script src="/static/js/builtin-tools.js"></script>
     <script src="/static/js/auth.js?v=20260907-blocked-1"></script>
+    <script src="/static/js/mcp-token-gate.js?v=20261204-1"></script>
     <script src="/static/js/modal.js"></script>
     <script src="/static/js/notifications.js"></script>
     <script src="/static/js/info-collect.js?v=20260717-1"></script>

@@ -26,6 +26,7 @@ import (
 	"empsec/internal/hitl"
 	"empsec/internal/knowledge"
 	"empsec/internal/logger"
+	"empsec/internal/mainsite"
 	"empsec/internal/mcp"
 	"empsec/internal/mcp/builtin"
 	"empsec/internal/monitor"
@@ -407,6 +408,18 @@ func New(cfg *config.Config, log *logger.Logger, configPath string) (*App, error
 	notificationHandler := handler.NewNotificationHandler(db, agentHandler, log.Logger)
 	authHandler := handler.NewAuthHandler(authManager, cfg, configPath, log.Logger)
 	authHandler.SetAudit(auditSvc)
+	// 主站联邦客户端：配置启用时构造，注入登录处理器与 token 处理器
+	var mainClient *mainsite.Client
+	if mainsite.Configured(*cfg) {
+		if c, err := mainsite.NewClient(cfg.MainSite); err != nil {
+			log.Logger.Warn("主站联邦配置无效，已禁用主站登录", zap.Error(err))
+		} else {
+			mainClient = c
+			authHandler.SetMainSiteClient(c)
+		}
+	}
+	mcpTokenHandler := handler.NewMCPTokenHandler(authManager, mainClient, *cfg, log.Logger)
+	mcpTokenHandler.SetAudit(auditSvc)
 	attackChainHandler := handler.NewAttackChainHandler(db, &cfg.OpenAI, log.Logger)
 	vulnerabilityHandler := handler.NewVulnerabilityHandler(db, log.Logger)
 	assetHandler := handler.NewAssetHandler(db, log.Logger)
@@ -604,6 +617,7 @@ func New(cfg *config.Config, log *logger.Logger, configPath string) (*App, error
 		mcpServer,
 		authManager,
 		openAPIHandler,
+		mcpTokenHandler,
 	)
 
 	return app, nil
@@ -906,6 +920,7 @@ func setupRoutes(
 	mcpServer *mcp.Server,
 	authManager *security.AuthManager,
 	openAPIHandler *handler.OpenAPIHandler,
+	mcpTokenHandler *handler.MCPTokenHandler,
 ) {
 	// API路由
 	api := router.Group("/api")
@@ -923,6 +938,16 @@ func setupRoutes(
 		authRoutes.DELETE("/robot-bindings/:id", security.AuthMiddleware(authManager), security.RequirePermission("auth:self"), robotHandler.DeleteMyRobotBinding)
 	}
 
+	// 主站联邦：经验库 Token 绑定接口（需登录，但不受 token 闸门阻断）
+	mcpTokenRoutes := api.Group("/mcp-token")
+	mcpTokenRoutes.Use(security.AuthMiddleware(authManager))
+	{
+		mcpTokenRoutes.GET("/status", mcpTokenHandler.Status)
+		mcpTokenRoutes.POST("/apply", mcpTokenHandler.Apply)
+		mcpTokenRoutes.POST("/bind", mcpTokenHandler.Bind)
+		mcpTokenRoutes.POST("/unbind", mcpTokenHandler.Unbind)
+	}
+
 	// 机器人回调（无需登录，供企业微信/钉钉/飞书服务器调用）
 	// 添加速率限制：每个 IP 每分钟最多 60 次请求，防止滥用
 	robotRL := security.NewRateLimiter(60, 1*time.Minute)
@@ -937,6 +962,9 @@ func setupRoutes(
 
 	protected := api.Group("")
 	protected.Use(security.AuthMiddleware(authManager))
+	// 主站联邦闸门：未绑定经验库 Token 的主站会话返回 428；已绑定则注入会话级 token 到 ctx
+	protected.Use(mcpTokenGate(authManager, *app.config))
+	protected.Use(mcpTokenContextMiddleware(authManager, *app.config))
 	protected.Use(security.RBACMiddlewareWithDenyHook(app.db, func(c *gin.Context, reason, permission string) {
 		if auditSvc != nil {
 			auditSvc.Record(c, audit.Entry{

@@ -25,6 +25,9 @@ function saveAuth(token, expiresAt, meta = {}) {
     authRoles = Array.isArray(meta.roles) ? meta.roles : [];
     authPermissions = new Set(Array.isArray(meta.permissions) ? meta.permissions : []);
     authScope = meta.scope || '';
+    // 认证来源与 token 状态仅内存态（不落 localStorage，避免明文 token 残留）
+    window.__empsecAuthSource = meta.authSource || '';
+    window.__empsecMCPState = meta.mcpState || null;
     try {
         localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({
             token,
@@ -192,6 +195,14 @@ async function apiFetch(url, options = {}) {
             : '未授权访问';
         throw new Error(msg);
     }
+    // 428：主站会话未绑定经验库 Token → 强制弹窗（不消费 body，调用方仍可读）
+    if (response.status === 428 && typeof window.handleMCPTokenRequired === 'function') {
+        const intercepted = window.handleMCPTokenRequired(response, url, opts);
+        if (intercepted) {
+            // 让调用方拿到 Response 但不误报为权限错误；闸门完成后会重放原请求
+            return response;
+        }
+    }
     // 403 属于可预期的 RBAC 拒绝，返回 Response 供调用方通过 res.ok / ensureApiOk 处理。
     return response;
 }
@@ -297,10 +308,16 @@ async function submitLogin(event) {
             roles: result.roles,
             permissions: result.permissions,
             scope: result.scope,
+            authSource: result.auth_source || '',
+            mcpState: result.mcp_state || null,
         });
         hideLoginOverlay();
         applyRBACToUI();
         resolveAuthPromises(true);
+        // 主站账号且未绑定 Token：强制弹窗，完成前限制使用
+        if (typeof window.maybeShowMCPTokenGate === 'function') {
+            window.maybeShowMCPTokenGate(result.mcp_state);
+        }
         if (!isAppInitialized) {
             await bootstrapApp();
         } else {
@@ -693,10 +710,15 @@ async function initializeApp() {
                     roles: result.roles || authRoles,
                     permissions: result.permissions || Array.from(authPermissions),
                     scope: result.scope || authScope,
+                    authSource: result.auth_source || '',
+                    mcpState: result.mcp_state || null,
                 });
                 hideLoginOverlay();
                 applyRBACToUI();
                 resolveAuthPromises(true);
+                if (typeof window.maybeShowMCPTokenGate === 'function') {
+                    window.maybeShowMCPTokenGate(result.mcp_state);
+                }
                 await bootstrapApp();
                 return;
             }
@@ -953,6 +975,7 @@ window.deleteRobotAccountBinding = deleteRobotAccountBinding;
 window.logout = logout;
 window.hasPermission = hasPermission;
 window.hasAnyPermission = hasAnyPermission;
+window.refreshAppData = refreshAppData;
 window.readApiError = readApiError;
 window.notifyApiError = notifyApiError;
 window.notifyApiResponseError = notifyApiResponseError;

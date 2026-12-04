@@ -24,6 +24,37 @@ type einoExecuteRunRegistryCtxKey struct{}
 type mcpConversationIDCtxKey struct{}
 type mcpExecutionIDCtxKey struct{}
 type mcpProjectIDCtxKey struct{}
+type mcpSessionTokenCtxKey struct{}
+type mcpTokenTargetHostCtxKey struct{}
+
+// MCPTokenOverride 会话级 token 覆盖：RoundTripper 仅在请求目标 host 与
+// targetHost 一致时用 token 覆盖静态 Authorization，防止把用户 token 打到其它外部 MCP。
+type MCPTokenOverride struct {
+	Token      string
+	TargetHost string
+}
+
+// WithMCPTokenOverride 把会话级 MCP token 与目标 host 注入 ctx。
+func WithMCPTokenOverride(ctx context.Context, token, targetHost string) context.Context {
+	if ctx == nil || strings.TrimSpace(token) == "" || strings.TrimSpace(targetHost) == "" {
+		return ctx
+	}
+	ctx = context.WithValue(ctx, mcpSessionTokenCtxKey{}, strings.TrimSpace(token))
+	return context.WithValue(ctx, mcpTokenTargetHostCtxKey{}, strings.ToLower(strings.TrimSpace(targetHost)))
+}
+
+// MCPTokenOverrideFromContext 读取会话级 token 覆盖；无有效配置时返回 nil。
+func MCPTokenOverrideFromContext(ctx context.Context) *MCPTokenOverride {
+	if ctx == nil {
+		return nil
+	}
+	token, _ := ctx.Value(mcpSessionTokenCtxKey{}).(string)
+	host, _ := ctx.Value(mcpTokenTargetHostCtxKey{}).(string)
+	if strings.TrimSpace(token) == "" || strings.TrimSpace(host) == "" {
+		return nil
+	}
+	return &MCPTokenOverride{Token: token, TargetHost: host}
+}
 
 // WithToolRunRegistry 将登记器注入 ctx（Eino / 原生 Agent 任务 ctx）。
 func WithToolRunRegistry(ctx context.Context, reg ToolRunRegistry) context.Context {

@@ -77,6 +77,26 @@
     "submit": "登录",
     "originNote": "本产品基于 CyberStrikeAI 二次开发，详见 NOTICE。"
   },
+  "mcpTokenGate": {
+    "title": "绑定经验库 Token",
+    "subtitle": "使用经验库需要先绑定你的专属 Token，完成前无法使用平台功能。",
+    "hint": "当前账号尚未申请经验库 Token，请一键申请或使用已有 Token。",
+    "hintSelfDisabled": "自助签发已关闭，请联系管理员代签后填写 Token。",
+    "hintExpired": "原 Token 已失效，请重新申请或绑定新 Token。",
+    "currentMasked": "当前：{{masked}}",
+    "applyBtn": "一键申请 Token",
+    "orUseExisting": "或填写已有 Token",
+    "tokenPlaceholder": "粘贴经验库 Token",
+    "bindBtn": "绑定已有 Token",
+    "consoleHint": "没有 Token？前往",
+    "consoleHint2": "申请",
+    "logoutBtn": "退出登录",
+    "applyFailed": "申请失败，请稍后重试",
+    "bindFailed": "绑定失败，请检查 Token 是否正确",
+    "enterToken": "请输入 Token",
+    "networkFailed": "网络错误，请稍后重试",
+    "boundOk": "经验库 Token 已绑定"
+  },
   "nav": {
     "security": "安全防护",
     "toolGuard": "调用拦截",

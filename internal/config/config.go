@@ -25,6 +25,7 @@ type Config struct {
 	MCP         MCPConfig             `yaml:"mcp"`
 	AI          AIConfig              `yaml:"ai,omitempty" json:"ai,omitempty"`
 	OpenAI      OpenAIConfig          `yaml:"openai,omitempty" json:"openai,omitempty"`
+	MainSite    MainSiteConfig        `yaml:"main_site,omitempty" json:"main_site,omitempty"` // 主站联邦认证（可选）
 	FOFA        FofaConfig            `yaml:"fofa,omitempty" json:"fofa,omitempty"`
 	ZoomEye     SpaceSearchConfig     `yaml:"zoomeye,omitempty" json:"zoomeye,omitempty"`
 	Quake       SpaceSearchConfig     `yaml:"quake,omitempty" json:"quake,omitempty"`
@@ -1301,6 +1302,11 @@ func normalizeHitlModeForPrompt(mode string) string {
 type AuthConfig struct {
 	SessionDurationHours int `yaml:"session_duration_hours" json:"session_duration_hours"`
 
+	// Mode 认证模式：local（仅本地）/ hybrid（主站优先+本地 admin 兜底，默认）/ mainsite（仅主站）。
+	Mode string `yaml:"mode,omitempty" json:"mode,omitempty"`
+	// RoleMapping 主站 role（字符串形式的数字）→ 本地角色 ID 列表。默认空=主站用户一律普通权限。
+	RoleMapping map[string][]string `yaml:"role_mapping,omitempty" json:"role_mapping,omitempty"`
+
 	// DefaultAdminPassword pins the built-in admin's initial password.
 	// Empty (default) keeps the original behaviour: a random one-time password is
 	// generated and printed on first startup. It is applied only when the built-in
@@ -1375,6 +1381,51 @@ func (a AuditConfig) AuthFailureCooldownEffective() int {
 type ExternalMCPConfig struct {
 	Servers map[string]ExternalMCPServerConfig `yaml:"servers,omitempty" json:"servers,omitempty"`
 }
+
+// MainSiteConfig 主站联邦认证配置。
+// shared_secret 与 allowed_client_ids 与主站 empsec_api.php 的 config/memory_config.json empsec 段一致。
+// SharedSecret 支持 ${VAR} / ${VAR:-default} 环境变量展开（在 Load 中处理），避免明文落盘。
+type MainSiteConfig struct {
+	Enabled          bool   `yaml:"enabled,omitempty" json:"enabled,omitempty"`
+	BaseURL          string `yaml:"base_url,omitempty" json:"base_url,omitempty"`
+	ClientID         string `yaml:"client_id,omitempty" json:"client_id,omitempty"`
+	SharedSecret     string `yaml:"shared_secret,omitempty" json:"-"` // 密钥不进 /api/config
+	TicketTTLSeconds int    `yaml:"ticket_ttl_seconds,omitempty" json:"ticket_ttl_seconds,omitempty"`
+	TimeoutSeconds   int    `yaml:"timeout_seconds,omitempty" json:"timeout_seconds,omitempty"`
+	MemoryMCPServer  string `yaml:"memory_mcp_server,omitempty" json:"memory_mcp_server,omitempty"` // 需会话级 token 覆盖的 MCP server 名
+
+	// resolvedHost 由 BaseURL 解析出的 host（含端口），用于 headerRoundTripper 精确匹配，
+	// 避免把用户 token 打到其它外部 MCP。运行时计算，不序列化。
+	resolvedHost string `yaml:"-" json:"-"`
+}
+
+// EffectiveMode 返回规范化后的认证模式。
+func (m MainSiteConfig) EffectiveMode(authMode string) string {
+	mode := strings.ToLower(strings.TrimSpace(authMode))
+	if mode == "" {
+		mode = "hybrid"
+	}
+	switch mode {
+	case "local", "hybrid", "mainsite":
+		return mode
+	default:
+		return "hybrid"
+	}
+}
+
+// EnabledEffective 主站联邦是否启用：需 main_site.enabled=true。
+func (m MainSiteConfig) EnabledEffective() bool { return m.Enabled }
+
+// MemoryMCPServerEffective 返回需要会话级 token 的 MCP server 名（默认 memory-mcp）。
+func (m MainSiteConfig) MemoryMCPServerEffective() string {
+	if s := strings.TrimSpace(m.MemoryMCPServer); s != "" {
+		return s
+	}
+	return "memory-mcp"
+}
+
+// TargetHost 返回主站 base_url 的 host（含端口），供 headerRoundTripper 精确匹配。
+func (m MainSiteConfig) TargetHost() string { return m.resolvedHost }
 
 // ExternalMCPServerConfig 外部MCP服务器配置（遵循官方 MCP 配置格式，兼容 Claude Desktop / Cursor / VS Code）。
 // 所有字符串字段均支持 ${VAR} 和 ${VAR:-default} 环境变量展开语法。
@@ -1470,6 +1521,13 @@ func Load(path string) (*Config, error) {
 
 	if cfg.Auth.SessionDurationHours <= 0 {
 		cfg.Auth.SessionDurationHours = 12
+	}
+	// 主站联邦：展开密钥环境变量（不落盘），解析目标 host 供会话级 token 精确注入
+	if cfg.MainSite.Enabled {
+		cfg.MainSite.SharedSecret = strings.TrimSpace(expandEnvVar(cfg.MainSite.SharedSecret))
+		if u, err := url.Parse(cfg.MainSite.BaseURL); err == nil && u.Host != "" {
+			cfg.MainSite.resolvedHost = strings.ToLower(u.Host)
+		}
 	}
 	if cfg.Audit.MaxDetailBytes <= 0 {
 		cfg.Audit.MaxDetailBytes = 8192

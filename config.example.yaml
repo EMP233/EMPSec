@@ -34,10 +34,28 @@ server:
 # 认证配置
 auth:
   session_duration_hours: 12 # 登录有效期（小时），超时后需重新登录
+  # 认证模式：local=仅本地账号；hybrid=主站账号优先+本地 admin 兜底（默认）；mainsite=仅主站账号
+  # 详见 docs/zh-CN/main-site-federation.md。main_site.enabled=false 时等同于 local。
+  mode: hybrid
+  # 主站 role → 本地角色 ID 映射。默认空=主站用户一律普通权限（不提权）。
+  # 例："2": ["role_admin_id"] 可让主站 role=2 获得指定本地角色。
+  role_mapping: {}
   # 固定内置 admin 的初始密码（本衍生版定制）。留空则恢复上游行为：首次启动随机生成并只打印一次。
   # 仅在 admin 尚无密码（全新数据库）时生效；不会覆盖之后在「设置 → 修改密码」里改过的值。
   # 安全提示：此处为明文，分发给他人前请删除本行或改为各自的值。
   default_admin_password: ""
+# ============================================
+# 主站联邦认证（可选；不配置则完全使用本地认证）
+# 详见 docs/zh-CN/main-site-federation.md
+# ============================================
+main_site:
+  enabled: false                # 默认关闭；开启后 auth.mode=hybrid 时主站账号可登录
+  base_url: http://resource.emp233.top:16666
+  client_id: empsec
+  shared_secret: ${EMPSec_MAIN_SITE_SECRET} # 必填；走环境变量，切勿写明文
+  ticket_ttl_seconds: 3600
+  timeout_seconds: 8
+  memory_mcp_server: memory-mcp # 需要会话级 token 覆盖的 external MCP server 名
 # 日志配置
 log:
   level: info # 日志级别: debug(调试), info(信息), warn(警告), error(错误)
