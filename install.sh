@@ -2,7 +2,7 @@
 # EMPSec one-line installer for Linux (systemd).
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/EMP233/EMPSec/main/install.sh | bash
-#   bash install.sh v1.0.0-empsec          # install a specific release
+#   bash install.sh v1.0.1-empsec          # install a specific release
 #   EMPSec_INSTALL_DIR=/opt/empsec bash install.sh
 #
 # Existing config.yaml, empsec.env and data/ are never overwritten.

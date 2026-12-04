@@ -37,9 +37,12 @@ auth:
   # 认证模式：local=仅本地账号；hybrid=主站账号优先+本地 empsec 兜底（默认）；mainsite=仅主站账号
   # 详见 docs/zh-CN/main-site-federation.md。main_site.enabled=false 时等同于 local。
   mode: hybrid
-  # 主站 role → 本地角色 ID 映射。默认空=主站用户一律普通权限（不提权）。
-  # 例："2": ["role_admin_id"] 可让主站 role=2 获得指定本地角色。
-  role_mapping: {}
+  # 主站 role → 本地角色 ID 映射。默认主站 role=2（管理员）映射本地 admin 角色，
+  # 使主站管理员登录后拥有完整权限（含 /api/config、四种对话模式等）。
+  # 如需主站用户一律普通权限（不提权），改为 {}。
+  # 注意：角色在影子用户首次创建时确定；已有影子用户需管理员手动调整角色或删除后重新登录。
+  role_mapping:
+    "2": ["admin"]
   # 固定内置账号 empsec 的初始密码（本衍生版定制）。留空则恢复上游行为：首次启动随机生成并只打印一次。
   # 仅在 empsec 尚无密码（全新数据库）时生效；不会覆盖之后在「设置 → 修改密码」里改过的值。
   # 安全提示：此处为明文，分发给他人前请删除本行或改为各自的值。

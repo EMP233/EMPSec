@@ -10,6 +10,7 @@ import (
 	"empsec/internal/database"
 	"empsec/internal/einomcp"
 	"empsec/internal/project"
+	"empsec/internal/projectprompt"
 	"empsec/internal/reasoning"
 
 	"github.com/cloudwego/eino/adk"
@@ -159,6 +160,7 @@ func RunEinoSingleChatModelAgent(
 	}
 	ins := project.AppendSystemPromptBlock(ag.EinoSingleAgentSystemInstruction(), systemPromptExtra)
 	ins = project.AppendVisionImageAnalysisIfReady(ins, appCfg.Vision.Ready())
+	ins = project.AppendSystemPromptBlock(ins, projectprompt.ChineseReasoningSection())
 	ins = injectToolNamesOnlyInstruction(ctx, ins, mainTools, singleToolSearchActive)
 	if logger != nil {
 		names := collectToolNames(ctx, mainTools)

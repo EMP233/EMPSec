@@ -17,6 +17,7 @@ import (
 	"empsec/internal/database"
 	"empsec/internal/einomcp"
 	"empsec/internal/project"
+	"empsec/internal/projectprompt"
 	"empsec/internal/reasoning"
 	"empsec/internal/security"
 
@@ -268,6 +269,7 @@ func RunDeepAgent(
 			})
 
 			subInstrFinal := project.AppendVisionImageAnalysisIfReady(instr, appCfg.Vision.Ready())
+			subInstrFinal = project.AppendSystemPromptBlock(subInstrFinal, projectprompt.ChineseReasoningSection())
 			subInstrFinal = injectToolNamesOnlyInstruction(ctx, subInstrFinal, subTools, subToolSearchActive)
 			if logger != nil {
 				subNames := collectToolNames(ctx, subTools)
@@ -388,6 +390,7 @@ func RunDeepAgent(
 
 	orchInstruction = project.AppendSystemPromptBlock(orchInstruction, systemPromptExtra)
 	orchInstruction = project.AppendVisionImageAnalysisIfReady(orchInstruction, appCfg.Vision.Ready())
+	orchInstruction = project.AppendSystemPromptBlock(orchInstruction, projectprompt.ChineseReasoningSection())
 	orchInstruction = injectToolNamesOnlyInstruction(ctx, orchInstruction, mainTools, mainToolSearchActive)
 	if logger != nil {
 		mainNames := collectToolNames(ctx, mainTools)

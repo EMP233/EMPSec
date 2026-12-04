@@ -12,7 +12,7 @@
 | 1 | 新接口部署位置 | memory 站点目录新增独立入口 `empsec_api.php`（16666），不碰 `api.php` 的 console 通道 |
 | 2 | `auth.mode` | `hybrid`：主站认证为主 + 本地 empsec 应急兜底 |
 | 3 | 「凭证」定义 | 登录响应签发短期 `ticket`（身份凭证），**不返回 MCP token 明文**；token 由服务端后续接口取回 |
-| 4 | 影子用户映射 | 主站用户统一映射为本地普通用户；主站 `role=2` 是否提权由显式 `role_mapping` 配置，默认不提权 |
+| 4 | 影子用户映射 | 主站用户默认映射为本地普通用户；主站 `role=2`（管理员）默认映射本地 `admin` 角色，可由 `role_mapping` 覆盖；设为 `{}` 则不提权 |
 | 5 | 主站不可达 | 拒绝主站账号登录并明确提示；本地 empsec 可兜底；不绕过 token 闸门 |
 | 6 | 阻断响应 | `HTTP 428` + `{code:"MCP_TOKEN_REQUIRED"}` |
 | 7 | 传输加密 | **本次不做**（现网 http 保持），改为限来源 IP + HMAC 签名 + nonce 防重放 |
@@ -232,8 +232,8 @@ ticket = base64url("<uid>|<exp>|<nonce>") + "." + base64url(HMAC_SHA256(shared_s
 ```yaml
 auth:
   mode: hybrid                  # hybrid | local | mainsite；缺省 hybrid
-  role_mapping:                 # 主站 role → 本地角色（默认普通用户，不提权）
-    "2": []                     # 例：主站 role=2 映射的本地 role id 列表；空=不提权
+  role_mapping:                 # 主站 role → 本地角色 ID；默认 role=2 映射 admin
+    "2": ["admin"]              # 如需不提权改为 {}（已有影子用户需另外处理，见下）
 
 main_site:
   enabled: true                 # false 时完全退回本地认证（等同于 auth.mode=local）
@@ -244,6 +244,8 @@ main_site:
   timeout_seconds: 8
   memory_mcp_server: memory-mcp  # 需要会话级 token 覆盖的 external MCP server 名
 ```
+
+> **升级提示**：影子用户角色在**首次登录创建时**确定，修改 `role_mapping` 不会自动改变已有影子用户的角色。升级后如果主站管理员登录后仍只有普通权限（例如对话模式只剩一种、`/api/config` 返回 403），需在 RBAC 中把对应用户 `mainsite:<uid>` 的角色改为 `admin`；或删除该影子用户后用主站账号重新登录（注意：删除会丢失其资源绑定，优先改角色）。
 
 主站侧 `memory_config.json` 新增 `empsec` 段：
 
