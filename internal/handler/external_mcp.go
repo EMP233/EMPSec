@@ -113,8 +113,10 @@ func (h *ExternalMCPHandler) GetExternalMCP(c *gin.Context) {
 		}
 	}
 
+	// 编辑接口需要回填完整配置（含 Headers/Env 原文）到表单，供用户直接修改并保存。
+	// 列表接口仍按权限脱敏，避免概览页泄露凭据；此处仅单条读取且用于编辑场景，返回原文。
 	c.JSON(http.StatusOK, ExternalMCPResponse{
-		Config:    externalMCPConfigForResponse(c, cfg),
+		Config:    cfg,
 		Status:    status,
 		ToolCount: toolCount,
 		Error:     externalMCPStatusError(h.manager, name, status),
