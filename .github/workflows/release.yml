@@ -1,0 +1,101 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish ${{ matrix.arch }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            cc: gcc
+          - arch: arm64
+            cc: aarch64-linux-gnu-gcc
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install arm64 cross compiler
+        if: matrix.arch == 'arm64'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq gcc-aarch64-linux-gnu
+
+      - name: Build binary (CGO for go-sqlite3)
+        env:
+          CGO_ENABLED: "1"
+          GOOS: linux
+          GOARCH: ${{ matrix.arch }}
+          CC: ${{ matrix.cc }}
+        run: |
+          set -euo pipefail
+          mkdir -p pkg/EMPSec
+          go build -trimpath -ldflags="-s -w" -o pkg/EMPSec/empsec ./cmd/server
+          chmod +x pkg/EMPSec/empsec
+
+      - name: Smoke test native binary
+        if: matrix.arch == 'amd64'
+        run: ./pkg/EMPSec/empsec -h | head -20
+
+      - name: Assemble package
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          ROOT="pkg/EMPSec"
+          # Runtime skeleton: source + resources + docs + scripts, no build toolchain or user data.
+          cp -a agents cmd docs images internal mcp-servers plugins roles skills tools web "$ROOT/"
+          mkdir -p "$ROOT"/{data,tmp,log,chat_uploads,knowledge_base}
+          # Clean config derived from the sanitized example; no real keys, no passwords.
+          cp config.example.yaml "$ROOT/config.yaml"
+          cp config.example.yaml "$ROOT/config.yaml.example"
+          cp install.sh upgrade.sh run.sh README.md README_CN.md LICENSE "$ROOT/"
+          printf '%s\n' "$TAG" > "$ROOT/VERSION"
+          printf '%s\n' "Generated from source at ${GITHUB_SHA} under ${TAG}." > "$ROOT/BUILD_INFO.txt"
+          # Ensure shell scripts stay LF + executable.
+          chmod +x "$ROOT"/{install.sh,upgrade.sh,run.sh,empsec}
+          ASSET="EMPSec-${TAG}-linux-${{ matrix.arch }}.tar.gz"
+          tar -czf "$ASSET" -C pkg EMPSec
+          sha256sum "$ASSET" > "${ASSET}.sha256"
+          echo "ASSET=$ASSET" >> "$GITHUB_ENV"
+
+      - name: Verify no secrets in package
+        run: |
+          set -euo pipefail
+          mkdir -p verify
+          tar -xzf "$ASSET" -C verify
+          # Scan text files only; avoid tar|grep -q under pipefail (SIGPIPE inverts the result).
+          HITS="$(grep -riE -l --include='*.yaml' --include='*.yml' --include='*.json' \
+            --include='*.go' --include='*.js' --include='*.md' --include='*.sh' \
+            'Bearer [A-Za-z0-9]{40,}|sk-[A-Za-z0-9]{32,}|default_admin_password:[[:space:]]*poiuytrewq' \
+            verify/EMPSec || true)"
+          if [ -n "$HITS" ]; then
+            echo "::error::potential credential found in release package:" >&2
+            echo "$HITS" >&2
+            exit 1
+          fi
+          echo "secret scan passed"
+
+      - name: Publish release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: EMPSec ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            ${{ env.ASSET }}
+            ${{ env.ASSET }}.sha256
