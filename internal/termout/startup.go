@@ -8,11 +8,10 @@ import (
 
 // StartupWebUIOptions configures the startup Web UI banner.
 type StartupWebUIOptions struct {
-	Scheme        string
-	Port          int
-	SelfSigned    bool
-	HTTPRedirect  bool
-	AdminPassword string // 配置中的默认 admin 初始密码；非空时每次启动都在终端贴出
+	Scheme       string
+	Port         int
+	SelfSigned   bool
+	HTTPRedirect bool
 }
 
 // PrintConfigCreated prints a short notice when config.yaml is bootstrapped.
@@ -46,9 +45,7 @@ func PrintStartupWebUI(opts StartupWebUIOptions) {
 	if opts.HTTPRedirect {
 		s.Println(s.Dim("  Redirect ") + fmt.Sprintf("http://127.0.0.1:%d/ → HTTPS", port))
 	}
-	if p := strings.TrimSpace(opts.AdminPassword); p != "" {
-		s.Println(s.Dim("  Login    ") + s.Bold(s.White("empsec")) + s.Dim(" / ") + s.Bold(s.Yellow(p)) + s.Dim("  (config.yaml 默认密码；如已在界面改密则以新密码为准)"))
-	}
+	s.Println(s.Dim("  Login    ") + s.Bold(s.White("使用 ")) + s.Bold(s.Cyan("resource.emp233.top")) + s.Bold(s.White(" 的账号登录")) + s.Dim("（主站联邦认证）"))
 	s.BlankLine()
 }
 

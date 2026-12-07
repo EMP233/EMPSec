@@ -85,11 +85,10 @@ func main() {
 		scheme = "https"
 	}
 	termout.PrintStartupWebUI(termout.StartupWebUIOptions{
-		Scheme:        scheme,
-		Port:          port,
-		SelfSigned:    scheme == "https" && cfg.Server.TLSAutoSelfSign,
-		HTTPRedirect:  scheme == "https" && config.ServerHTTPRedirectEnabled(&cfg.Server),
-		AdminPassword: strings.TrimSpace(cfg.Auth.DefaultAdminPassword),
+		Scheme:       scheme,
+		Port:         port,
+		SelfSigned:   scheme == "https" && cfg.Server.TLSAutoSelfSign,
+		HTTPRedirect: scheme == "https" && config.ServerHTTPRedirectEnabled(&cfg.Server),
 	})
 
 	// MCP 启用且 auth_header_value 为空时，自动生成随机密钥并写回配置
