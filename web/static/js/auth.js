@@ -314,15 +314,17 @@ async function submitLogin(event) {
         hideLoginOverlay();
         applyRBACToUI();
         resolveAuthPromises(true);
-        // 主站账号且未绑定 Token：强制弹窗，完成前限制使用
-        if (typeof window.maybeShowMCPTokenGate === 'function') {
-            window.maybeShowMCPTokenGate(result.mcp_state);
-        }
+        // 主站账号且未配置经验库 Token：登录后立即弹出明确提示（含申请入口），
+        // 而不是先进入主界面、等业务请求撞到 428 才报错。
+        const tokenGateBlocked = typeof window.maybeShowMCPTokenGate === 'function'
+            ? window.maybeShowMCPTokenGate(result.mcp_state)
+            : false;
         if (!isAppInitialized) {
-            await bootstrapApp();
-        } else {
+            await bootstrapApp({ skipDataLoad: tokenGateBlocked });
+        } else if (!tokenGateBlocked) {
             await refreshAppData();
         }
+        // tokenGateBlocked 时不加载业务数据；用户完成申请/绑定后由 mcp-token-gate.js 的 onBound() 调用 refreshAppData() 补齐。
     } catch (error) {
         console.error('登录失败:', error);
         if (errorBox) {
@@ -362,7 +364,7 @@ async function refreshAppData(showTaskErrors = false) {
     }
 }
 
-async function bootstrapApp() {
+async function bootstrapApp(options = {}) {
     if (!isAppInitialized) {
         // 等待 i18n 首包加载完成后再插系统就绪消息，避免清除缓存后语言显示 English 气泡仍是中文
         try {
@@ -378,6 +380,10 @@ async function bootstrapApp() {
     applyRBACToUI();
     if (typeof installWriteHandlerGuards === 'function') {
         installWriteHandlerGuards();
+    }
+    // 经验库 Token 闸门拦截时跳过业务数据加载，避免「进入后报错」；绑定完成后由 onBound 补齐。
+    if (options && options.skipDataLoad) {
+        return;
     }
     await refreshAppData();
 }
@@ -716,10 +722,11 @@ async function initializeApp() {
                 hideLoginOverlay();
                 applyRBACToUI();
                 resolveAuthPromises(true);
-                if (typeof window.maybeShowMCPTokenGate === 'function') {
-                    window.maybeShowMCPTokenGate(result.mcp_state);
-                }
-                await bootstrapApp();
+                // 会话恢复同样先做 Token 闸门检查：未配置则弹明确提示，不加载业务数据。
+                const tokenGateBlocked = typeof window.maybeShowMCPTokenGate === 'function'
+                    ? window.maybeShowMCPTokenGate(result.mcp_state)
+                    : false;
+                await bootstrapApp({ skipDataLoad: tokenGateBlocked });
                 return;
             }
         } catch (error) {

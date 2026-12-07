@@ -75,7 +75,7 @@
         if (btn) btn.disabled = true;
         setError('');
         try {
-            const response = await fetch('/api/mcp-token/apply', {
+            const response = await apiFetch('/api/mcp-token/apply', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
             });
@@ -103,7 +103,7 @@
         if (btn) btn.disabled = true;
         setError('');
         try {
-            const response = await fetch('/api/mcp-token/bind', {
+            const response = await apiFetch('/api/mcp-token/bind', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ token: token }),
@@ -165,15 +165,20 @@
         return true;
     }
 
-    // 供 auth.js 在登录/validate 后根据 mcp_state 主动弹窗
+    // 供 auth.js 在登录/validate 后根据 mcp_state 主动弹窗。
+    // 目标：主站账号未配置 token 时，登录成功即弹出明确提示（含申请入口），
+    // 而不是先进入主界面、等业务请求撞到 428 才报错。
     function maybeShowFromState(mcpState) {
-        if (!mcpState) return false;
-        const state = mcpState.state || 'none';
-        const authSource = window.__empsecAuthSource || '';
-        // 仅主站账号需要绑定；本地 admin 不强制
-        if (authSource && authSource !== 'mainsite') return false;
+        const authSource = (window.__empsecAuthSource || '').toLowerCase();
+        // 只有主站联邦账号需要绑定经验库 token；本地账号（empsec）一律不强制。
+        // 与服务端 mcpTokenGate 保持一致：服务端仅对 auth_source=="mainsite" 返回 428，
+        // 本地会话的 auth_source 是空字符串，必须严格排除，否则会误伤本地账号。
+        if (authSource !== 'mainsite') return false;
+        const state = (mcpState && mcpState.state) || 'none';
         if (state === 'active') return false;
-        showMCPTokenGate(state, mcpState.masked || '');
+        // 已经弹过就不再重复弹（例如登录主动弹窗后又收到 428）。
+        if (mcpGateOpen) return true;
+        showMCPTokenGate(state, (mcpState && mcpState.masked) || '');
         return true;
     }
 

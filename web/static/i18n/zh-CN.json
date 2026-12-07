@@ -69,7 +69,7 @@
   "login": {
     "title": "登录 EMPSec",
     "titlePrefix": "登录",
-    "subtitle": "使用平台账号登录，默认管理员为 empsec。",
+    "subtitle": "使用 resource.emp233.top 的账号密码登录（主站联邦认证）。",
     "usernameLabel": "用户名",
     "usernamePlaceholder": "empsec",
     "passwordLabel": "密码",
@@ -78,9 +78,9 @@
     "originNote": "本产品基于 CyberStrikeAI 二次开发，详见 NOTICE。"
   },
   "mcpTokenGate": {
-    "title": "绑定经验库 Token",
-    "subtitle": "使用经验库需要先绑定你的专属 Token，完成前无法使用平台功能。",
-    "hint": "当前账号尚未申请经验库 Token，请一键申请或使用已有 Token。",
+    "title": "需要先配置经验库 Token",
+    "subtitle": "对话与经验库功能依赖你的专属 Token。请先在 resource.emp233.top 申请并在此配置，完成前无法使用平台功能。",
+    "hint": "当前账号尚未配置经验库 Token。点击下方「一键申请」即可获取并自动配置，或粘贴已有 Token 完成绑定；配置完成后即可正常使用全部功能。",
     "hintSelfDisabled": "自助签发已关闭，请联系管理员代签后填写 Token。",
     "hintExpired": "原 Token 已失效，请重新申请或绑定新 Token。",
     "currentMasked": "当前：{{masked}}",

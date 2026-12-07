@@ -69,7 +69,7 @@
   "login": {
     "title": "Sign in to EMPSec",
     "titlePrefix": "Sign in to",
-    "subtitle": "Sign in with a platform account. The default administrator is empsec.",
+    "subtitle": "Sign in with your resource.emp233.top account (main-site federated sign-in).",
     "usernameLabel": "Username",
     "usernamePlaceholder": "empsec",
     "passwordLabel": "Password",
@@ -78,9 +78,9 @@
     "originNote": "This product is derived from CyberStrikeAI. See NOTICE."
   },
   "mcpTokenGate": {
-    "title": "Bind Experience Library Token",
-    "subtitle": "Using the experience library requires binding your personal Token. Platform features stay locked until it is bound.",
-    "hint": "Your account has no experience library Token yet. Apply in one click or use an existing Token.",
+    "title": "Experience Library Token Required",
+    "subtitle": "Chat and experience-library features require your personal Token. Apply at resource.emp233.top and configure it here before continuing.",
+    "hint": "Your account has no experience library Token configured yet. Click \"Apply for Token\" to get one and configure it automatically, or paste an existing Token to bind it. All features unlock once configured.",
     "hintSelfDisabled": "Self-service issuance is disabled. Ask an administrator to issue a Token, then paste it here.",
     "hintExpired": "Your previous Token is no longer valid. Apply for a new one or bind a replacement.",
     "currentMasked": "Current: {{masked}}",

@@ -49,7 +49,7 @@
                         <span class="brand-wordmark__core">EMPSec</span>
                     </span>
                 </h2>
-                <p class="login-subtitle" data-i18n="login.subtitle">使用平台账号登录，默认管理员为 admin。</p>
+                <p class="login-subtitle" data-i18n="login.subtitle">使用 resource.emp233.top 的账号密码登录（主站联邦认证）。</p>
             </div>
             <form id="login-form" class="login-form">
                 <div class="form-group">
@@ -73,11 +73,11 @@
     <div id="mcp-token-overlay" class="login-overlay" style="display: none;">
         <div class="login-card">
             <div class="login-brand">
-                <h2 class="login-title" data-i18n="mcpTokenGate.title">绑定经验库 Token</h2>
-                <p class="login-subtitle" data-i18n="mcpTokenGate.subtitle">使用经验库需要先绑定你的专属 Token，完成前无法使用平台功能。</p>
+                <h2 class="login-title" data-i18n="mcpTokenGate.title">需要先配置经验库 Token</h2>
+                <p class="login-subtitle" data-i18n="mcpTokenGate.subtitle">对话与经验库功能依赖你的专属 Token。请先在 resource.emp233.top 申请并在此配置，完成前无法使用平台功能。</p>
             </div>
             <div id="mcp-token-state" class="login-form" style="display:block;">
-                <p id="mcp-token-hint" data-i18n="mcpTokenGate.hint" style="font-size:13px;line-height:1.7;color:#cbd5e1;margin:0 0 16px;">当前账号尚未申请经验库 Token，请一键申请或使用已有 Token。</p>
+                <p id="mcp-token-hint" data-i18n="mcpTokenGate.hint" style="font-size:13px;line-height:1.7;color:#cbd5e1;margin:0 0 16px;">当前账号尚未配置经验库 Token。点击下方「一键申请」即可获取并自动配置，或粘贴已有 Token 完成绑定；配置完成后即可正常使用全部功能。</p>
                 <div id="mcp-token-error" class="login-error" role="alert" style="display: none;"></div>
                 <button type="button" id="mcp-token-apply-btn" class="btn-primary login-submit" data-i18n="mcpTokenGate.applyBtn" style="margin-bottom:10px;">一键申请 Token</button>
                 <div style="display:flex;gap:8px;align-items:center;margin:12px 0;">
@@ -6897,8 +6897,8 @@
     <script src="/static/js/i18n.js"></script>
     <script src="/static/js/theme.js"></script>
     <script src="/static/js/builtin-tools.js"></script>
-    <script src="/static/js/auth.js?v=20260907-blocked-1"></script>
-    <script src="/static/js/mcp-token-gate.js?v=20261204-1"></script>
+    <script src="/static/js/auth.js?v=20261207-token-gate-1"></script>
+    <script src="/static/js/mcp-token-gate.js?v=20261207-token-gate-2"></script>
     <script src="/static/js/modal.js"></script>
     <script src="/static/js/notifications.js"></script>
     <script src="/static/js/info-collect.js?v=20260717-1"></script>
