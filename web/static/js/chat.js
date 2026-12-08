@@ -1685,6 +1685,7 @@ function updateChatReasoningSummary() {
 
 function updateChatComposerSessionShortcuts(summary) {
     const data = summary || {};
+    if (chatHighAggressionState !== null) applyChatHighAggressionUI(chatHighAggressionState);
     const modelEl = document.getElementById('chat-model-shortcut-text');
     const hitlEl = document.getElementById('chat-hitl-shortcut-text');
     if (modelEl) {
@@ -1716,8 +1717,91 @@ function updateChatComposerSessionShortcuts(summary) {
     }
 }
 
+/* ── 高攻击性模式（全局配置，在聊天区会话设置对话框内切换）────────────── */
+let chatHighAggressionState = null;
+
+function setChatHighAggressionFeedback(text) {
+    const el = document.getElementById('chat-aggression-feedback');
+    if (el) el.textContent = text || '';
+}
+
+function applyChatHighAggressionUI(enabled, opts) {
+    const on = !!enabled;
+    chatHighAggressionState = on;
+    const toggle = document.getElementById('chat-aggression-toggle');
+    if (toggle) {
+        toggle.classList.toggle('is-on', on);
+        toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+        const text = document.getElementById('chat-aggression-toggle-text');
+        if (text) {
+            const key = on ? 'chat.highAggressionOn' : 'chat.highAggressionOff';
+            text.setAttribute('data-i18n', key);
+            text.textContent = chatTranslate(key, on ? '开启' : '关闭');
+        }
+    }
+    const shortcut = document.getElementById('chat-aggression-shortcut');
+    if (shortcut) shortcut.classList.toggle('is-on', on);
+    const shortcutText = document.getElementById('chat-aggression-shortcut-text');
+    if (shortcutText) {
+        const key = on ? 'chat.highAggressionShortcutOn' : 'chat.highAggressionShortcutOff';
+        const label = chatTranslate(key, on ? '高攻击性：开' : '高攻击性：关');
+        shortcutText.textContent = label;
+        shortcutText.title = label;
+    }
+    // 设置页的同名开关保持同步，避免两处状态不一致
+    const settingsEl = document.getElementById('agent-high-aggression-mode');
+    if (settingsEl) settingsEl.checked = on;
+    if (opts && opts.feedback) setChatHighAggressionFeedback(opts.feedback);
+}
+
+async function loadChatHighAggressionState() {
+    try {
+        const fetchFn = typeof apiFetch === 'function' ? apiFetch : fetch;
+        const response = await fetchFn('/api/config');
+        if (!response || !response.ok) return;
+        const cfg = await response.json();
+        applyChatHighAggressionUI(!!(cfg && cfg.agent && cfg.agent.high_aggression_mode === true));
+    } catch (e) {
+        // 聊天区不因配置读取失败而阻塞
+    }
+}
+
+async function toggleChatHighAggressionMode() {
+    const next = !chatHighAggressionState;
+    const toggle = document.getElementById('chat-aggression-toggle');
+    if (toggle) toggle.disabled = true;
+    try {
+        const fetchFn = typeof apiFetch === 'function' ? apiFetch : fetch;
+        const response = await fetchFn('/api/config', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ agent: { high_aggression_mode: next } })
+        });
+        if (!response || !response.ok) {
+            const detail = (typeof readApiError === 'function') ? await readApiError(response, '') : '';
+            throw new Error(detail || ('HTTP ' + (response ? response.status : 'unknown')));
+        }
+        applyChatHighAggressionUI(next, {
+            feedback: chatTranslate(next ? 'chat.highAggressionEnabled' : 'chat.highAggressionDisabled', next ? '已开启高攻击性模式' : '已关闭高攻击性模式')
+        });
+        if (typeof showChatToast === 'function') {
+            showChatToast(chatTranslate(next ? 'chat.highAggressionEnabled' : 'chat.highAggressionDisabled', next ? '已开启高攻击性模式' : '已关闭高攻击性模式'));
+        }
+    } catch (e) {
+        setChatHighAggressionFeedback(chatTranslate('chat.highAggressionToggleFailed', '切换失败') + '：' + (e && e.message ? e.message : ''));
+        if (typeof showChatToast === 'function') {
+            showChatToast(chatTranslate('chat.highAggressionToggleFailed', '切换失败'), 'error');
+        }
+    } finally {
+        if (toggle) toggle.disabled = false;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', loadChatHighAggressionState);
+
 function openChatSessionSettings(section, event) {
     if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+    if (section === 'aggression') loadChatHighAggressionState();
     mountChatSessionSettingsPopover();
     const wrap = document.getElementById('chat-reasoning-wrapper');
     const toggle = document.getElementById('conversation-reasoning-toggle');
@@ -1734,6 +1818,7 @@ function openChatSessionSettings(section, event) {
     let target = null;
     if (section === 'hitl') target = document.getElementById('hitl-mode-select');
     else if (section === 'reasoning') target = document.getElementById('chat-reasoning-mode');
+    else if (section === 'aggression') target = document.getElementById('chat-aggression-toggle');
     else target = document.getElementById('chat-ai-channel-select');
     const group = target && target.closest('.session-settings-group');
     if (group && typeof group.scrollIntoView === 'function') {
