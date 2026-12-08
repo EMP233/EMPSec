@@ -153,6 +153,9 @@ func permissionForRequest(method, fullPath string) string {
 			return "knowledge:read"
 		}
 		return crudPermission(method, "knowledge")
+	case strings.HasPrefix(path, "/poc"):
+		// 本地 POC 库为只读检索，复用知识库读权限
+		return "knowledge:read"
 	case strings.HasPrefix(path, "/vulnerabilities"):
 		return crudPermission(method, "vulnerability")
 	case path == "/assets/batch-delete", path == "/assets/merge":
