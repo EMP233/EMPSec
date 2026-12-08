@@ -412,6 +412,8 @@ func (db *DB) initTables() error {
 		impact TEXT,
 		recommendation TEXT,
 		retest_notes TEXT,
+		lineage_json TEXT,
+		source_execution_ids TEXT,
 		created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 		updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 		project_id TEXT,
@@ -1468,6 +1470,8 @@ func (db *DB) migrateVulnerabilitiesConversationFK() error {
 		impact TEXT,
 		recommendation TEXT,
 		retest_notes TEXT,
+		lineage_json TEXT,
+		source_execution_ids TEXT,
 		created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 		updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 		project_id TEXT,
@@ -1481,7 +1485,7 @@ func (db *DB) migrateVulnerabilitiesConversationFK() error {
 	INSERT INTO vulnerabilities_new (
 		id, conversation_id, conversation_tag, task_tag, title, description,
 		severity, status, vulnerability_type, target, preconditions, reproduction_steps,
-		evidence, impact, recommendation, retest_notes,
+		evidence, impact, recommendation, retest_notes, lineage_json, source_execution_ids,
 		created_at, updated_at, project_id
 	)
 	SELECT
@@ -1489,6 +1493,7 @@ func (db *DB) migrateVulnerabilitiesConversationFK() error {
 		severity, status, vulnerability_type, target,
 		COALESCE(preconditions, ''), COALESCE(reproduction_steps, ''),
 		COALESCE(evidence, ''), impact, recommendation, COALESCE(retest_notes, ''),
+		lineage_json, source_execution_ids,
 		created_at, updated_at, project_id
 	FROM vulnerabilities;`
 	if _, err := tx.Exec(copyRows); err != nil {
@@ -1563,6 +1568,8 @@ func (db *DB) migrateVulnerabilitiesTable() error {
 		{name: "reproduction_steps", stmt: "ALTER TABLE vulnerabilities ADD COLUMN reproduction_steps TEXT"},
 		{name: "evidence", stmt: "ALTER TABLE vulnerabilities ADD COLUMN evidence TEXT"},
 		{name: "retest_notes", stmt: "ALTER TABLE vulnerabilities ADD COLUMN retest_notes TEXT"},
+		{name: "lineage_json", stmt: "ALTER TABLE vulnerabilities ADD COLUMN lineage_json TEXT"},
+		{name: "source_execution_ids", stmt: "ALTER TABLE vulnerabilities ADD COLUMN source_execution_ids TEXT"},
 	}
 
 	for _, col := range columns {

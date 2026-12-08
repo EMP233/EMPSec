@@ -31,6 +31,7 @@ import (
 	"empsec/internal/mcp/builtin"
 	"empsec/internal/monitor"
 	"empsec/internal/multiagent"
+	"empsec/internal/poc"
 	"empsec/internal/robot"
 	"empsec/internal/security"
 	"empsec/internal/skillpackage"
@@ -73,6 +74,7 @@ type App struct {
 	c2Watchdog         *c2.SessionWatchdog       // C2 会话看门狗
 	c2WatchdogCancel   context.CancelFunc        // 看门狗取消函数
 	c2Handler          *handler.C2Handler        // C2 REST（与 Manager 生命周期同步）
+	pocStore           *poc.Store                // 本地 POC 知识库（未启用时为 nil）
 	auditSvc           *audit.Service
 }
 
@@ -422,6 +424,23 @@ func New(cfg *config.Config, log *logger.Logger, configPath string) (*App, error
 	mcpTokenHandler.SetAudit(auditSvc)
 	attackChainHandler := handler.NewAttackChainHandler(db, &cfg.OpenAI, log.Logger)
 	vulnerabilityHandler := handler.NewVulnerabilityHandler(db, log.Logger)
+
+	// 本地 POC 知识库（可选，只读）：未显式关闭时按配置或默认位置探测，缺失则静默跳过
+	var pocStore *poc.Store
+	pocDisabled := cfg.POC.Enabled != nil && !*cfg.POC.Enabled
+	if !pocDisabled {
+		pocPath := strings.TrimSpace(cfg.POC.DBPath)
+		if pocPath == "" {
+			pocPath = filepath.Join(filepath.Dir(dbPath), "knowledge", "poc.db")
+		}
+		if st, pocErr := poc.Open(pocPath); pocErr == nil {
+			pocStore = st
+			log.Logger.Info("本地 POC 知识库已加载",
+				zap.Int("entries", st.Total()), zap.String("path", st.Path()))
+		} else {
+			log.Logger.Debug("本地 POC 知识库未加载", zap.String("path", pocPath), zap.Error(pocErr))
+		}
+	}
 	assetHandler := handler.NewAssetHandler(db, log.Logger)
 	projectHandler := handler.NewProjectHandler(db, log.Logger)
 	rbacHandler := handler.NewRBACHandler(db, log.Logger)
@@ -499,6 +518,7 @@ func New(cfg *config.Config, log *logger.Logger, configPath string) (*App, error
 		c2Watchdog:         c2Watchdog,
 		c2WatchdogCancel:   watchdogCancel,
 		c2Handler:          c2Handler,
+		pocStore:           pocStore,
 		auditSvc:           auditSvc,
 	}
 	// 飞书/钉钉长连接（无需公网），启用时在后台启动；后续前端应用配置时会通过 RestartRobotConnections 重启
@@ -1279,6 +1299,12 @@ func setupRoutes(
 			})
 		}
 
+		// 本地 POC 知识库（可选，只读；未启用时返回 enabled=false）
+		localPOCHandler := handler.NewPOCHandler(app.pocStore, app.logger.Logger)
+		protected.GET("/poc/search", localPOCHandler.Search)
+		protected.GET("/poc/stats", localPOCHandler.Stats)
+		protected.GET("/poc/:id", localPOCHandler.Get)
+
 		// 漏洞管理
 		protected.GET("/vulnerabilities", vulnerabilityHandler.ListVulnerabilities)
 		protected.GET("/vulnerabilities/export", vulnerabilityHandler.ExportVulnerabilities)
@@ -1288,6 +1314,8 @@ func setupRoutes(
 		protected.GET("/vulnerability-alerts/subscription", vulnerabilityHandler.GetMyAlertSubscription)
 		protected.PUT("/vulnerability-alerts/subscription", vulnerabilityHandler.UpdateMyAlertSubscription)
 		protected.GET("/vulnerabilities/:id", vulnerabilityHandler.GetVulnerability)
+		protected.GET("/vulnerabilities/:id/lineage", vulnerabilityHandler.GetVulnerabilityLineage)
+		protected.GET("/vulnerabilities/:id/traffic", vulnerabilityHandler.GetVulnerabilityTraffic)
 		protected.POST("/vulnerabilities", vulnerabilityHandler.CreateVulnerability)
 		protected.PUT("/vulnerabilities/:id", vulnerabilityHandler.UpdateVulnerability)
 		protected.DELETE("/vulnerabilities/:id", vulnerabilityHandler.DeleteVulnerability)

@@ -436,9 +436,14 @@ c2:
 # ============================================
 # 知识库相关配置
 # ============================================
+# 本地 POC 知识库（可选，只读）。指向 ARTEX knowledge.db 的副本；
+# 文件不存在或读取失败时自动跳过，不影响主流程。
+poc:
+  enabled: true
+  db_path: data/knowledge/poc.db
+
 knowledge:
-  enabled: false # 是否启用知识检索功能
-  base_path: knowledge_base # 知识库目录路径（相对于配置文件所在目录）
+  enabled: false # 是否启用知识检索功能  base_path: knowledge_base # 知识库目录路径（相对于配置文件所在目录）
   embedding:
     provider: openai # 嵌入模型提供商（目前仅支持openai）
     model: text-embedding-v4 # 嵌入模型名称

@@ -1853,6 +1853,19 @@
                         </div>
                     </div>
                     <div class="page-content">
+                        <div id="poc-kb-panel" class="poc-kb-panel">
+                            <div class="poc-kb-head">
+                                <div class="poc-kb-title">
+                                    <strong>本地 POC 库</strong>
+                                    <span id="poc-kb-meta" class="poc-kb-meta">检测中…</span>
+                                </div>
+                                <div class="poc-kb-search">
+                                    <input type="text" id="poc-kb-search" placeholder="搜索 CVE / 组件 / 关键词（如 weblogic 未授权）" onkeydown="if(event.key==='Enter'){event.preventDefault();searchPOCLibrary();}" />
+                                    <button class="btn-secondary" type="button" onclick="searchPOCLibrary()">检索</button>
+                                </div>
+                            </div>
+                            <div id="poc-kb-results" class="poc-kb-results"></div>
+                        </div>
                         <div class="knowledge-controls">
                             <div class="knowledge-stats-bar" id="knowledge-stats">
                                 <div class="knowledge-stat-item">
@@ -6919,10 +6932,11 @@
     <script src="/static/vendor/xterm-addon-fit.js"></script>
     <script src="/static/js/terminal.js"></script>
     <script src="/static/js/knowledge.js"></script>
+    <script src="/static/js/poc.js?v=1"></script>
     <script src="/static/js/skills.js"></script>
     <script src="/static/js/fact-graph.js"></script>
     <script src="/static/js/projects.js?v=20260819-1"></script>
-    <script src="/static/js/vulnerability.js?v=14"></script>
+    <script src="/static/js/vulnerability.js?v=15-lineage"></script>
     <script src="/static/js/webshell.js?v=20260907-blocked-1"></script>
     <script src="/static/js/chat-files.js"></script>
     <script src="/static/js/tasks.js"></script>

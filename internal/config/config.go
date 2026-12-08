@@ -40,6 +40,7 @@ type Config struct {
 	Monitor     MonitorConfig         `yaml:"monitor,omitempty" json:"monitor,omitempty"`
 	ExternalMCP ExternalMCPConfig     `yaml:"external_mcp,omitempty"`
 	Knowledge   KnowledgeConfig       `yaml:"knowledge,omitempty"`
+	POC         POCConfig             `yaml:"poc,omitempty" json:"poc,omitempty"` // 本地 POC 知识库（只读，可选）
 	C2          C2Config              `yaml:"c2,omitempty" json:"c2,omitempty"`                 // 内置 C2 总开关；未配置时默认启用
 	Robots      RobotsConfig          `yaml:"robots,omitempty" json:"robots,omitempty"`         // 企业微信/钉钉/飞书等机器人配置
 	RolesDir    string                `yaml:"roles_dir,omitempty" json:"roles_dir,omitempty"`   // 角色配置文件目录（新方式）
@@ -2135,8 +2136,15 @@ type C2APIUpdate struct {
 }
 
 // KnowledgeConfig 知识库配置
-type KnowledgeConfig struct {
-	Enabled   bool            `yaml:"enabled" json:"enabled"`     // 是否启用知识检索
+// POCConfig 本地 POC 知识库（只读，可选）。
+// Enabled 为 nil 时按默认位置（数据库目录下 knowledge/poc.db）自动探测；
+// 显式 false 可关闭；文件缺失时 /api/poc/* 返回 enabled=false，不影响主流程。
+type POCConfig struct {
+	Enabled *bool  `yaml:"enabled,omitempty" json:"enabled,omitempty"`
+	DBPath  string `yaml:"db_path,omitempty" json:"db_path,omitempty"`
+}
+
+type KnowledgeConfig struct {	Enabled   bool            `yaml:"enabled" json:"enabled"`     // 是否启用知识检索
 	BasePath  string          `yaml:"base_path" json:"base_path"` // 知识库路径
 	Embedding EmbeddingConfig `yaml:"embedding" json:"embedding"`
 	Retrieval RetrievalConfig `yaml:"retrieval" json:"retrieval"`

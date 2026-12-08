@@ -1974,6 +1974,9 @@ if (typeof switchPage === 'function') {
             loadKnowledgeCategories();
             loadKnowledgeItems(knowledgePagination.currentCategory, 1, knowledgePagination.pageSize);
             updateIndexProgress(); // 更新索引进度
+            if (typeof window.initPOCLibraryPanel === 'function') {
+                window.initPOCLibraryPanel();
+            }
         } else if (page === 'knowledge-retrieval-logs') {
             loadRetrievalLogs();
             // 切换到其他页面时停止轮询
