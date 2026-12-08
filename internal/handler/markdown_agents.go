@@ -87,6 +87,7 @@ func (h *MarkdownAgentsHandler) ListMarkdownAgents(c *gin.Context) {
 	out := make([]gin.H, 0, len(files))
 	for _, fa := range files {
 		sub := fa.Config
+		enabled := sub.Enabled == nil || *sub.Enabled
 		out = append(out, gin.H{
 			"filename":        fa.Filename,
 			"id":              sub.ID,
@@ -94,6 +95,8 @@ func (h *MarkdownAgentsHandler) ListMarkdownAgents(c *gin.Context) {
 			"description":     sub.Description,
 			"is_orchestrator": fa.IsOrchestrator,
 			"kind":            sub.Kind,
+			"enabled":         enabled,
+			"aggressive":      sub.Aggressive,
 		})
 	}
 	c.JSON(http.StatusOK, gin.H{"agents": out, "dir": h.dir})
@@ -122,6 +125,7 @@ func (h *MarkdownAgentsHandler) GetMarkdownAgent(c *gin.Context) {
 		return
 	}
 	isOrch := agents.IsOrchestratorLikeMarkdown(filename, sub.Kind)
+	enabled := sub.Enabled == nil || *sub.Enabled
 	c.JSON(http.StatusOK, gin.H{
 		"filename":        filename,
 		"raw":             string(b),
@@ -135,6 +139,8 @@ func (h *MarkdownAgentsHandler) GetMarkdownAgent(c *gin.Context) {
 		"model_channel":   sub.ModelChannel,
 		"kind":            sub.Kind,
 		"is_orchestrator": isOrch,
+		"enabled":         enabled,
+		"aggressive":      sub.Aggressive,
 	})
 }
 
@@ -149,7 +155,9 @@ type markdownAgentBody struct {
 	MaxIterations int      `json:"max_iterations"`
 	Kind          string   `json:"kind"`
 	ModelChannel  string   `json:"model_channel"`
-	Raw           string   `json:"raw"`
+	// Enabled 可选：nil 表示沿用文件现值；false 表示停用（仅管理列表可见，不参与调度）。
+	Enabled *bool  `json:"enabled,omitempty"`
+	Raw     string `json:"raw"`
 }
 
 // CreateMarkdownAgent POST /api/multi-agent/markdown-agents
@@ -312,6 +320,50 @@ func (h *MarkdownAgentsHandler) UpdateMarkdownAgent(c *gin.Context) {
 		h.audit.RecordOK(c, "agent", "markdown_update", "更新 Markdown 子代理", "markdown_agent", filename, nil)
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "已保存"})
+}
+
+// SetMarkdownAgentEnabled PUT /api/multi-agent/markdown-agents/:filename/enabled
+// 只切换 front matter 的 enabled 字段（停用后仍在管理列表，但不参与调度）。
+func (h *MarkdownAgentsHandler) SetMarkdownAgentEnabled(c *gin.Context) {
+	filename := c.Param("filename")
+	path, err := h.safeJoin(filename)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	var body struct {
+		Enabled *bool `json:"enabled"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil || body.Enabled == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "enabled 必填"})
+		return
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "文件不存在"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	out, err := agents.SetMarkdownAgentEnabled(string(b), *body.Enabled)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if err := os.WriteFile(path, out, 0644); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	if h.audit != nil {
+		action := "停用"
+		if *body.Enabled {
+			action = "启用"
+		}
+		h.audit.RecordOK(c, "agent", "markdown_toggle", action+" Markdown 子代理", "markdown_agent", filename, nil)
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "已保存", "enabled": *body.Enabled})
 }
 
 // DeleteMarkdownAgent DELETE /api/multi-agent/markdown-agents/:filename

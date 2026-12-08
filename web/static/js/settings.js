@@ -820,6 +820,10 @@ async function loadConfig(loadTools = true, options = {}) {
         
         // 填充Agent配置
         document.getElementById('agent-max-iterations').value = currentConfig.agent.max_iterations || 30;
+        const highAggrEl = document.getElementById('agent-high-aggression-mode');
+        if (highAggrEl) {
+            highAggrEl.checked = currentConfig.agent.high_aggression_mode === true;
+        }
         const toolWaitTimeoutEl = document.getElementById('agent-tool-wait-timeout-seconds');
         if (toolWaitTimeoutEl) {
             const v = currentConfig.agent.tool_wait_timeout_seconds;
@@ -2035,6 +2039,7 @@ async function applySettings() {
             },
             agent: {
                 max_iterations: parseInt(document.getElementById('agent-max-iterations').value) || 30,
+                high_aggression_mode: !!document.getElementById('agent-high-aggression-mode')?.checked,
                 tool_wait_timeout_seconds: Math.max(0, parseInt(document.getElementById('agent-tool-wait-timeout-seconds')?.value || '60', 10) || 0),
                 external_mcp_max_concurrent_per_server: parseInt(document.getElementById('agent-external-mcp-concurrency-server')?.value || '2', 10) || 0,
                 external_mcp_max_concurrent_total: parseInt(document.getElementById('agent-external-mcp-concurrency-total')?.value || '16', 10) || 0,

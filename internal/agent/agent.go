@@ -308,6 +308,12 @@ func (a *Agent) EinoSingleAgentSystemInstruction() string {
 	if s := projectprompt.ExperienceFeedbackSection(); s != "" {
 		systemPrompt = strings.TrimSpace(systemPrompt) + "\n\n" + s
 	}
+	// 破甲提示预设（默认关闭）：启用且正文非空时追加；关闭时返回空串，不改变既有提示。
+	if a.agentConfig != nil {
+		if s := projectprompt.ArmorSection(a.agentConfig.ArmorEffective(), a.agentConfig.ArmorPrompt); s != "" {
+			systemPrompt = strings.TrimSpace(systemPrompt) + "\n\n" + s
+		}
+	}
 	return systemPrompt
 }
 

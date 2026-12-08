@@ -4006,6 +4006,14 @@
                                         </div>
                                         <div class="form-group">
                                             <label class="checkbox-label">
+                                                <input type="checkbox" id="agent-high-aggression-mode" class="modern-checkbox" />
+                                                <span class="checkbox-custom"></span>
+                                                <span class="checkbox-text" data-i18n="settingsBasic.highAggressionMode">高攻击性模式</span>
+                                            </label>
+                                            <small class="form-hint" data-i18n="settingsBasic.highAggressionModeHint">默认关闭。开启后：该模式内默认目标已授权，统一放开免杀/破甲/具体绕过手段，并启用标记为高攻击性的子代理（如免杀规避）。变更会记审计。关闭时行为与默认一致。</small>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="checkbox-label">
                                                 <input type="checkbox" id="multi-agent-enabled" class="modern-checkbox" />
                                                 <span class="checkbox-custom"></span>
                                                 <span class="checkbox-text" data-i18n="settingsBasic.enableMultiAgent">启用 Eino 多代理</span>
@@ -6916,7 +6924,7 @@
     <script src="/static/js/notifications.js"></script>
     <script src="/static/js/info-collect.js?v=20260717-1"></script>
     <script src="/static/js/assets.js?v=20260717-7"></script>
-    <script src="/static/js/agents.js?v=20261201-2"></script>
+    <script src="/static/js/agents.js?v=20261208-optional"></script>
     <script src="/static/js/dashboard.js"></script>
     <script src="/static/js/chat-scroll.js?v=20260815-1"></script>
     <script src="/static/js/monitor.js?v=20260907-blocked-1"></script>

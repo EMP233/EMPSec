@@ -174,6 +174,16 @@ agent:
   # system_prompt_path: prompts/single-agent.md # 可选：单代理系统提示文件（相对本配置文件所在目录）；非空且可读时替换内置提示
 
   system_prompt_path: ""
+  # ── 高攻击性模式（可选，默认关闭）──────────────────────────────────────────
+  # 开启后统一放开：模式内默认目标已授权、免杀改造、破甲提示预设、具体绕过手段，
+  # 并让 front-matter 标记 aggressive: true 的子代理（如 avevasion）进入调度。
+  # 关闭时全部回到默认严格口径，系统提示与未开启逐字一致。变更会写审计。
+  high_aggression_mode: false
+  # 破甲提示预设（三态）：不写=跟随 high_aggression_mode；true/false=显式覆盖。
+  # 仅做提示词层面的授权口径强化，不切换模型、不改写拒答、不接外部模型。
+  # armor_prompt 留空时使用内置默认预设。
+  # armor_enabled: true
+  armor_prompt: ""
 # 调用拦截：在「安全防护 → 调用拦截」编辑并保存后立即生效；与 HITL 审批白名单独立。
 # 旧配置省略 tool_guard 时也默认启用政府域名保护。手动修改 YAML 后需重启。
 tool_guard:

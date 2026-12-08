@@ -346,7 +346,8 @@ func (h *ConfigHandler) GetConfig(c *gin.Context) {
 		agentsDir = filepath.Join(filepath.Dir(h.configPath), agentsDir)
 	}
 	if load, err := agents.LoadMarkdownAgentsDir(agentsDir); err == nil {
-		subAgentCount = len(agents.MergeYAMLAndMarkdown(h.config.MultiAgent.SubAgents, load.SubAgents))
+		merged := agents.MergeYAMLAndMarkdown(h.config.MultiAgent.SubAgents, load.SubAgents)
+		subAgentCount = len(agents.FilterAggressive(merged, h.config.Agent.HighAggressionMode))
 	}
 	multiPub := config.MultiAgentPublic{
 		Enabled:                               h.config.MultiAgent.Enabled,
@@ -744,6 +745,9 @@ type AgentConfigUpdate struct {
 	ExternalMCPCircuitFailureThreshold *int    `json:"external_mcp_circuit_failure_threshold,omitempty"`
 	ExternalMCPCircuitCooldownSeconds  *int    `json:"external_mcp_circuit_cooldown_seconds,omitempty"`
 	SystemPromptPath                   *string `json:"system_prompt_path,omitempty"`
+	HighAggressionMode                 *bool   `json:"high_aggression_mode,omitempty"`
+	ArmorEnabled                       *bool   `json:"armor_enabled,omitempty"`
+	ArmorPrompt                        *string `json:"armor_prompt,omitempty"`
 }
 
 func applyAgentConfigUpdate(dst *config.AgentConfig, src *AgentConfigUpdate) {
@@ -773,6 +777,16 @@ func applyAgentConfigUpdate(dst *config.AgentConfig, src *AgentConfigUpdate) {
 	}
 	if src.SystemPromptPath != nil {
 		dst.SystemPromptPath = *src.SystemPromptPath
+	}
+	if src.HighAggressionMode != nil {
+		dst.HighAggressionMode = *src.HighAggressionMode
+	}
+	if src.ArmorEnabled != nil {
+		v := *src.ArmorEnabled
+		dst.ArmorEnabled = &v
+	}
+	if src.ArmorPrompt != nil {
+		dst.ArmorPrompt = *src.ArmorPrompt
 	}
 }
 
@@ -1888,6 +1902,13 @@ func updateAgentConfig(doc *yaml.Node, agent config.AgentConfig) {
 	setIntInMap(agentNode, "external_mcp_circuit_failure_threshold", agent.ExternalMCPCircuitFailureThreshold)
 	setIntInMap(agentNode, "external_mcp_circuit_cooldown_seconds", agent.ExternalMCPCircuitCooldownSeconds)
 	setStringInMap(agentNode, "system_prompt_path", agent.SystemPromptPath)
+	setBoolInMap(agentNode, "high_aggression_mode", agent.HighAggressionMode)
+	if agent.ArmorEnabled != nil {
+		setBoolInMap(agentNode, "armor_enabled", *agent.ArmorEnabled)
+	} else {
+		removeKeyFromMap(agentNode, "armor_enabled")
+	}
+	setStringInMap(agentNode, "armor_prompt", agent.ArmorPrompt)
 }
 
 func updateMCPConfig(doc *yaml.Node, cfg config.MCPConfig) {

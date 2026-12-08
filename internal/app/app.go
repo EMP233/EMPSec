@@ -1054,6 +1054,7 @@ func setupRoutes(
 		protected.POST("/multi-agent/markdown-agents", markdownAgentsHandler.CreateMarkdownAgent)
 		protected.PUT("/multi-agent/markdown-agents/:filename", markdownAgentsHandler.UpdateMarkdownAgent)
 		protected.DELETE("/multi-agent/markdown-agents/:filename", markdownAgentsHandler.DeleteMarkdownAgent)
+		protected.PUT("/multi-agent/markdown-agents/:filename/enabled", markdownAgentsHandler.SetMarkdownAgentEnabled)
 
 		// 信息收集 - FOFA 查询（后端代理）
 		protected.POST("/fofa/search", fofaHandler.Search)

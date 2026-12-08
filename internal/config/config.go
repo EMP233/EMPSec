@@ -485,6 +485,11 @@ type MultiAgentSubConfig struct {
 	RoleTools     []string `yaml:"role_tools" json:"role_tools"`                   // 与单 Agent 角色工具相同 key；空表示全部工具（bind_role 可补全 tools）
 	MaxIterations int      `yaml:"max_iterations" json:"max_iterations"`
 	Kind          string   `yaml:"kind,omitempty" json:"kind,omitempty"` // 仅 Markdown：kind=orchestrator 表示 Deep 主代理（与 orchestrator.md 二选一约定）
+	// Enabled 可选：子代理是否参与调度；nil / true 视为启用（保持既有行为），false 时仅保留在管理列表。
+	Enabled *bool `yaml:"enabled,omitempty" json:"enabled,omitempty"`
+	// Aggressive 可选：高攻击性能力子代理标记。仅在 agent.high_aggression_mode=true 时参与调度；
+	// 与 Enabled 同时存在时 Enabled=false 优先（显式停用永远生效）。
+	Aggressive bool `yaml:"aggressive,omitempty" json:"aggressive,omitempty"`
 	// ModelChannel 可选：子代理单独指定 ai.channels 下的模型通道 ID；留空或通道不存在时回退会话默认通道。
 	ModelChannel string `yaml:"model_channel,omitempty" json:"model_channel,omitempty"`
 }
@@ -1108,6 +1113,24 @@ type AgentConfig struct {
 	WorkspaceRootDir string `yaml:"workspace_root_dir,omitempty" json:"workspace_root_dir,omitempty"`
 	// SystemPromptPath 单代理系统提示 Markdown/文本文件路径（相对 config.yaml 所在目录，或可写绝对路径）。非空且可读时替换内置单代理提示；留空用内置。
 	SystemPromptPath string `yaml:"system_prompt_path,omitempty" json:"system_prompt_path,omitempty"`
+	// ArmorEnabled 破甲提示预设开关。三态：nil=跟随 high_aggression_mode；true/false=显式覆盖。
+	// 开启后把 ArmorPrompt 作为附加块追加到单代理 / 多代理主代理的系统提示末尾。
+	ArmorEnabled *bool `yaml:"armor_enabled,omitempty" json:"armor_enabled,omitempty"`
+	// ArmorPrompt 破甲提示预设正文。仅做提示词层面的授权口径强化，不涉及模型切换、
+	// 不改写拒答、不接外部模型。留空时回退内置默认预设。
+	ArmorPrompt string `yaml:"armor_prompt,omitempty" json:"armor_prompt,omitempty"`
+	// HighAggressionMode 高攻击性模式总闸（默认 false）：开启后统一放开免杀/破甲/具体绕过手段，
+	// 并让 front-matter 标记 aggressive: true 的子代理进入调度。关闭时回到严格版，行为与改动前一致。
+	// json 不带 omitempty：配置接口需稳定回传该字段，前端开关才能正确回显。
+	HighAggressionMode bool `yaml:"high_aggression_mode,omitempty" json:"high_aggression_mode"`
+}
+
+// ArmorEffective 返回破甲预设是否生效：显式设置优先，否则跟随高攻击性模式总闸。
+func (a AgentConfig) ArmorEffective() bool {
+	if a.ArmorEnabled != nil {
+		return *a.ArmorEnabled
+	}
+	return a.HighAggressionMode
 }
 
 // HitlConfig 人机协同全局选项；与会话侧栏/API 中的白名单合并为并集后参与判定。

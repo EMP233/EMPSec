@@ -106,6 +106,15 @@ function bindAgentsMdListDelegation() {
         if (!t || !t.closest) return;
         var editBtn = t.closest('[data-action="edit-agent-md"]');
         var delBtn = t.closest('[data-action="delete-agent-md"]');
+        var toggleBtn = t.closest('[data-action="toggle-agent-md"]');
+        if (toggleBtn) {
+            var tf = toggleBtn.getAttribute('data-agent-file');
+            var want = toggleBtn.getAttribute('data-enable') === '1';
+            if (tf) {
+                try { toggleMarkdownAgent(decodeURIComponent(tf), want); } catch (errT) { console.warn(errT); }
+            }
+            return;
+        }
         if (editBtn) {
             var f = editBtn.getAttribute('data-agent-file');
             if (f) {
@@ -120,6 +129,24 @@ function bindAgentsMdListDelegation() {
             }
         }
     });
+}
+
+async function toggleMarkdownAgent(filename, enabled) {
+    if (typeof requirePermission === 'function' && !requirePermission('agents:write')) return;
+    try {
+        const r = await apiFetch('/api/multi-agent/markdown-agents/' + encodeURIComponent(filename) + '/enabled', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ enabled: !!enabled })
+        });
+        const data = await r.json().catch(function () { return {}; });
+        if (!r.ok) throw new Error(data.error || r.statusText);
+        showNotification(enabled ? _agentsT('agentsPage.enabledToast') : _agentsT('agentsPage.disabledToast'), 'success');
+        loadMarkdownAgents();
+    } catch (e) {
+        console.error(e);
+        showNotification(_agentsT('agentsPage.toggleFailed') + ': ' + e.message, 'error');
+    }
 }
 
 async function loadMarkdownAgents() {
@@ -174,14 +201,24 @@ async function loadMarkdownAgents() {
             const orch = !!a.is_orchestrator;
             const badgeLabel = orch ? _agentsT('agentsPage.badgeOrchestrator') : _agentsT('agentsPage.badgeSub');
             const badgeClass = orch ? 'agent-role-badge agent-role-badge--orchestrator' : 'agent-role-badge agent-role-badge--sub';
+            const isEnabled = a.enabled !== false;
+            const isAggressive = !!a.aggressive;
+            const stateBadge = orch ? '' : (isAggressive
+                ? '<span class="agent-role-badge agent-role-badge--aggressive">' + escapeHtml(_agentsT('agentsPage.stateAggressive')) + '</span>'
+                : '<span class="agent-role-badge ' + (isEnabled ? 'agent-role-badge--enabled' : 'agent-role-badge--disabled') + '">' +
+                  escapeHtml(isEnabled ? _agentsT('agentsPage.stateEnabled') : _agentsT('agentsPage.stateDisabled')) + '</span>');
+            const toggleBtn = orch ? '' :
+                '<button type="button" class="btn-secondary btn-small" data-action="toggle-agent-md" data-agent-file="' + encodeURIComponent(rawFn) + '" data-enable="' + (isEnabled ? '0' : '1') + '">' +
+                escapeHtml(isEnabled ? _agentsT('agentsPage.disable') : _agentsT('agentsPage.enable')) + '</button>';
             return (
                 '<div class="skill-card">' +
                 '<div class="skill-card-header">' +
-                '<h3 class="skill-card-title">' + name + '<span class="' + badgeClass + '">' + escapeHtml(badgeLabel) + '</span></h3>' +
+                '<h3 class="skill-card-title">' + name + '<span class="' + badgeClass + '">' + escapeHtml(badgeLabel) + '</span>' + stateBadge + '</h3>' +
                 '<div class="skill-card-description"><code>' + fn + '</code> · id: <code>' + id + '</code><br>' + desc +
                 '<br><span class="agent-channel-hint">' + escapeHtml(_agentsT('agentsPage.channelLabel')) + ': <code>' + chText + '</code></span></div>' +
                 '</div>' +
                 '<div class="skill-card-actions">' +
+                toggleBtn +
                 '<button type="button" class="btn-secondary btn-small" data-action="edit-agent-md" data-agent-file="' + encodeURIComponent(rawFn) + '">' + escapeHtml(_agentsT('common.edit')) + '</button>' +
                 '<button type="button" class="btn-secondary btn-small btn-danger" data-action="delete-agent-md" data-agent-file="' + encodeURIComponent(rawFn) + '">' + escapeHtml(_agentsT('common.delete')) + '</button>' +
                 '</div></div>'

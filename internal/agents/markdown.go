@@ -33,6 +33,10 @@ type FrontMatter struct {
 	BindRole      string      `yaml:"bind_role,omitempty"`
 	Kind          string      `yaml:"kind,omitempty"` // orchestrator = 主代理（亦可仅用文件名 orchestrator.md）
 	ModelChannel  string      `yaml:"model_channel,omitempty"`
+	// Enabled 可选：省略视为启用（兼容既有 22 个 agent）；显式 false 时只出现在管理列表，不参与调度。
+	Enabled *bool `yaml:"enabled,omitempty"`
+	// Aggressive 高攻击性能力标记：仅当 agent.high_aggression_mode=true 时参与调度。
+	Aggressive bool `yaml:"aggressive,omitempty"`
 }
 
 // OrchestratorMarkdown 从 agents 目录解析出的主代理（Deep 协调者）定义。
@@ -286,6 +290,8 @@ func subAgentFromFrontMatter(filename string, fm FrontMatter, body string) (conf
 	out.MaxIterations = fm.MaxIterations
 	out.BindRole = strings.TrimSpace(fm.BindRole)
 	out.Kind = strings.TrimSpace(fm.Kind)
+	out.Enabled = fm.Enabled
+	out.Aggressive = fm.Aggressive
 	out.ModelChannel = strings.TrimSpace(fm.ModelChannel)
 	return out, nil
 }
@@ -398,8 +404,12 @@ func LoadMarkdownAgentsDir(dir string) (*MarkdownDirLoad, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", n, err)
 		}
-		out.SubAgents = append(out.SubAgents, sub)
 		out.FileEntries = append(out.FileEntries, FileAgent{Filename: n, Config: sub, IsOrchestrator: false})
+		// enabled=false：仅进管理列表，不参与调度（默认关闭的可选 agent 靠这个开关）。
+		if sub.Enabled != nil && !*sub.Enabled {
+			continue
+		}
+		out.SubAgents = append(out.SubAgents, sub)
 	}
 	return out, nil
 }
@@ -516,6 +526,14 @@ func BuildMarkdownFile(sub config.MultiAgentSubConfig) ([]byte, error) {
 	if len(sub.RoleTools) > 0 {
 		fm.Tools = sub.RoleTools
 	}
+	// 仅在显式关闭时写 enabled: false；缺省不写，保持既有 agent 文件格式不变。
+	if sub.Enabled != nil && !*sub.Enabled {
+		f := false
+		fm.Enabled = &f
+	}
+	if sub.Aggressive {
+		fm.Aggressive = true
+	}
 	head, err := yaml.Marshal(fm)
 	if err != nil {
 		return nil, err
@@ -529,4 +547,58 @@ func BuildMarkdownFile(sub config.MultiAgentSubConfig) ([]byte, error) {
 		b.WriteString("\n")
 	}
 	return []byte(b.String()), nil
+}
+
+// SetMarkdownAgentEnabled 只调整 front matter 的 enabled 字段，其余内容逐字保留。
+// enabled=true 时删除显式 enabled 行（回到缺省即启用）；false 时写入 enabled: false。
+func SetMarkdownAgentEnabled(content string, enabled bool) ([]byte, error) {
+	fm, body, err := SplitFrontMatter(content)
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(fm) == "" {
+		return nil, fmt.Errorf("agents: 缺少 YAML front matter")
+	}
+	lines := strings.Split(fm, "\n")
+	kept := make([]string, 0, len(lines)+1)
+	for _, ln := range lines {
+		if strings.HasPrefix(strings.TrimSpace(ln), "enabled:") {
+			continue
+		}
+		kept = append(kept, ln)
+	}
+	if !enabled {
+		kept = append(kept, "enabled: false")
+	}
+	var b strings.Builder
+	b.WriteString("---\n")
+	b.WriteString(strings.Join(kept, "\n"))
+	b.WriteString("\n---\n\n")
+	b.WriteString(strings.TrimSpace(body))
+	if strings.TrimSpace(body) != "" {
+		b.WriteString("\n")
+	}
+	return []byte(b.String()), nil
+}
+
+// FilterAggressive 按高攻击性模式总闸过滤子代理（细分覆盖优先于总闸）：
+//   - Enabled 显式 false → 永不调度；
+//   - Enabled 显式 true  → 强制调度（即使总闸关闭，用于单独启用某个 aggressive agent）；
+//   - Enabled 为 nil 且 Aggressive=true → 仅总闸开启时调度；
+//   - 其余情况保持原样。
+func FilterAggressive(subs []config.MultiAgentSubConfig, highAggression bool) []config.MultiAgentSubConfig {
+	out := make([]config.MultiAgentSubConfig, 0, len(subs))
+	for _, s := range subs {
+		if s.Enabled != nil {
+			if *s.Enabled {
+				out = append(out, s)
+			}
+			continue
+		}
+		if s.Aggressive && !highAggression {
+			continue
+		}
+		out = append(out, s)
+	}
+	return out
 }

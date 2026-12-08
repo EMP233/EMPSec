@@ -98,9 +98,15 @@ func RunDeepAgent(
 			}
 		} else {
 			markdownLoad = load
-			effectiveSubs = agents.MergeYAMLAndMarkdown(ma.SubAgents, load.SubAgents)
+			effectiveSubs = agents.FilterAggressive(
+				agents.MergeYAMLAndMarkdown(ma.SubAgents, load.SubAgents),
+				appCfg.Agent.HighAggressionMode,
+			)
 			orch = load.Orchestrator
 		}
+	} else {
+		// 无 agents 目录时，YAML 里标记 aggressive 的子代理同样受总闸约束。
+		effectiveSubs = agents.FilterAggressive(ma.SubAgents, appCfg.Agent.HighAggressionMode)
 	}
 	orchMode := config.NormalizeMultiAgentOrchestration(ma.Orchestration)
 	if o := strings.TrimSpace(orchestrationOverride); o != "" {
@@ -391,6 +397,8 @@ func RunDeepAgent(
 	orchInstruction = project.AppendSystemPromptBlock(orchInstruction, systemPromptExtra)
 	orchInstruction = project.AppendVisionImageAnalysisIfReady(orchInstruction, appCfg.Vision.Ready())
 	orchInstruction = project.AppendSystemPromptBlock(orchInstruction, projectprompt.ChineseReasoningSection())
+	// 破甲提示预设（默认关闭）：仅在主代理系统提示末尾追加；关闭时为空串，不改变既有行为。
+	orchInstruction = project.AppendSystemPromptBlock(orchInstruction, projectprompt.ArmorSection(appCfg.Agent.ArmorEffective(), appCfg.Agent.ArmorPrompt))
 	orchInstruction = injectToolNamesOnlyInstruction(ctx, orchInstruction, mainTools, mainToolSearchActive)
 	if logger != nil {
 		mainNames := collectToolNames(ctx, mainTools)

@@ -2839,7 +2839,15 @@
     "saveFailed": "Save failed",
     "deleteConfirm": "Delete {{name}}?",
     "deleteOk": "Deleted",
-    "deleteFailed": "Delete failed"
+    "deleteFailed": "Delete failed",
+    "stateEnabled": "Enabled",
+    "stateDisabled": "Disabled (not scheduled)",
+    "enable": "Enable",
+    "disable": "Disable",
+    "enabledToast": "Sub-agent enabled",
+    "disabledToast": "Sub-agent disabled",
+    "toggleFailed": "Toggle failed",
+    "stateAggressive": "High-aggression · gated"
   },
   "settingsBasic": {
     "basicTitle": "Basic settings",
@@ -3080,7 +3088,9 @@
     "testErrorUnauthorized": "Authentication failed. Check the API Key.",
     "testErrorForbidden": "Request denied. Check account permissions or model access.",
     "testErrorModelUnavailable": "Model is unavailable or the model name is incorrect.",
-    "testErrorBaseUrl": "Base URL is unavailable. Check that the endpoint is correct."
+    "testErrorBaseUrl": "Base URL is unavailable. Check that the endpoint is correct.",
+    "highAggressionMode": "High-aggression mode",
+    "highAggressionModeHint": "Off by default. When enabled: targets are treated as pre-authorized, evasion/armor/concrete bypass techniques are unlocked, and sub-agents marked aggressive (e.g. AV evasion) join scheduling. Changes are audited. Off restores default behavior."
   },
   "settingsTerminal": {
     "title": "Terminal",

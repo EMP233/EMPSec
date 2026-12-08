@@ -29675,6 +29675,21 @@ html[data-theme="dark"] .vulnerability-details code.vuln-detail-field-value {
     color: var(--text-secondary);
 }
 
+.agent-role-badge--enabled {
+    background: rgba(34, 160, 90, 0.14);
+    color: var(--success-color, #22a05a);
+}
+
+.agent-role-badge--disabled {
+    background: rgba(200, 80, 80, 0.14);
+    color: var(--error-color, #c85050);
+}
+
+.agent-role-badge--aggressive {
+    background: rgba(230, 140, 40, 0.16);
+    color: var(--warning-color, #e68c28);
+}
+
 #agent-md-modal .form-select {
     width: 100%;
     max-width: 100%;
