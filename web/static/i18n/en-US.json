@@ -844,8 +844,8 @@
     "highAggressionSwitchAria": "Toggle high-aggression mode",
     "highAggressionOn": "On",
     "highAggressionOff": "Off",
-    "highAggressionShortcutOn": "Aggression: on",
-    "highAggressionShortcutOff": "Aggression: off",
+    "highAggressionShortcutOn": "High-aggression mode: on",
+    "highAggressionShortcutOff": "High-aggression mode: off",
     "highAggressionEnabled": "High-aggression mode enabled",
     "highAggressionDisabled": "High-aggression mode disabled",
     "highAggressionToggleFailed": "Failed to toggle high-aggression mode",
@@ -2857,7 +2857,7 @@
     "enabledToast": "Sub-agent enabled",
     "disabledToast": "Sub-agent disabled",
     "toggleFailed": "Toggle failed",
-    "stateAggressive": "High-aggression · gated"
+    "stateAggressive": "High-aggression mode · gated"
   },
   "settingsBasic": {
     "basicTitle": "Basic settings",

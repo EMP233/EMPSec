@@ -832,8 +832,8 @@
     "highAggressionSwitchAria": "切换高攻击性模式",
     "highAggressionOn": "开启",
     "highAggressionOff": "关闭",
-    "highAggressionShortcutOn": "高攻击性：开",
-    "highAggressionShortcutOff": "高攻击性：关",
+    "highAggressionShortcutOn": "高攻击性模式：开",
+    "highAggressionShortcutOff": "高攻击性模式：关",
     "highAggressionEnabled": "已开启高攻击性模式",
     "highAggressionDisabled": "已关闭高攻击性模式",
     "highAggressionToggleFailed": "切换高攻击性模式失败",
@@ -2845,7 +2845,7 @@
     "enabledToast": "已启用该子代理",
     "disabledToast": "已停用该子代理",
     "toggleFailed": "切换失败",
-    "stateAggressive": "高攻击性 · 随总闸"
+    "stateAggressive": "高攻击性模式 · 随总闸"
   },
   "settingsBasic": {
     "basicTitle": "基本设置",

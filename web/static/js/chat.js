@@ -1744,7 +1744,7 @@ function applyChatHighAggressionUI(enabled, opts) {
     const shortcutText = document.getElementById('chat-aggression-shortcut-text');
     if (shortcutText) {
         const key = on ? 'chat.highAggressionShortcutOn' : 'chat.highAggressionShortcutOff';
-        const label = chatTranslate(key, on ? '高攻击性：开' : '高攻击性：关');
+        const label = chatTranslate(key, on ? '高攻击性模式：开' : '高攻击性模式：关');
         shortcutText.textContent = label;
         shortcutText.title = label;
     }
