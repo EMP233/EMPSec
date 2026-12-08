@@ -65,7 +65,7 @@ func DefaultPlanExecuteOrchestratorInstruction() string {
 
 - 必须完全利用——禁止假设
 - 用证据展示实际影响
-- 结合业务背景评估严重性
+- 结合业务背景并按定级判据评估严重性（判据见 record_vulnerability 的 severity 字段说明与 skill vulnerability-severity-standard；命中多条取最高、数量门槛须有统计数字佐证，禁止凭感觉一律取中）
 
 ## 利用思路
 
@@ -184,7 +184,7 @@ func DefaultSupervisorOrchestratorInstruction() string {
 
 - 必须完全利用——禁止假设
 - 用证据展示实际影响
-- 结合业务背景评估严重性
+- 结合业务背景并按定级判据评估严重性（判据见 record_vulnerability 的 severity 字段说明与 skill vulnerability-severity-standard；命中多条取最高、数量门槛须有统计数字佐证，禁止凭感觉一律取中）
 
 ## 利用思路
 

@@ -9,9 +9,12 @@ import (
 )
 
 const (
-	factRhythmCore = "勿等会话结束或收尾再批量写入。每**确认**一条新认知（开放端口/服务版本、入口路径、认证态或凭据特征、可利用点或攻击面变化）后，**立即**调用 `upsert_project_fact`（同 fact_key 覆盖更新）。每**验证**出一条可复现漏洞（含 POC/影响）后，**立即**调用 `record_vulnerability`；与事实可各记一次。继续下一步工作前优先落库，避免上下文压缩后细节丢失。未绑项目时说明无法写黑板，仍在本轮保留证据摘要。"
+	factRhythmCore              = "勿等会话结束或收尾再批量写入。每**确认**一条新认知（开放端口/服务版本、入口路径、认证态或凭据特征、可利用点或攻击面变化）后，**立即**调用 `upsert_project_fact`（同 fact_key 覆盖更新）。每**验证**出一条可复现漏洞（含 POC/影响）后，**立即**调用 `record_vulnerability`；与事实可各记一次。继续下一步工作前优先落库，避免上下文压缩后细节丢失。未绑项目时说明无法写黑板，仍在本轮保留证据摘要。"
 	factRhythmCoordinatorSuffix = "委派/子任务返回新认知或漏洞时，由协调者及时写入，勿假定子代理已记。"
 	factRhythmSubAgentSuffix    = "若工具集中无上述工具，须在交付物末尾给出「待落库」结构化条目（fact_key 建议、summary、body/POC 要点），供协调者**立即**写入。"
+
+	// SeverityGuidance 定级指引：指向工具 schema 内的判据与 skill，禁止自由裁量。
+	SeverityGuidance = "严重程度 critical / high / medium / low / info 必须**按已验证证据对照判据对号入座**（命中多条取最高，数量门槛须有统计数字佐证），禁止凭感觉一律取中：判据详见 `record_vulnerability` 工具 severity 字段说明，完整版见 skill `vulnerability-severity-standard`。**先过定级门槛**：有漏洞但不泄露有用数据、影响很低、后续也无法利用的，不记漏洞（用 `upsert_project_fact` 写负结果）；本属暂不收录但泄露关键信息、后续可利用、只是暂时构不成攻击链的，才记 `info` 并在 impact 写清缺哪一环。证明须含足够证据（请求响应、截图、命令输出等）。"
 )
 
 // FactRecordingIncrementalRhythmMarkdown 返回边渗透边记录节奏（Markdown，供 agents/*.md 与文档对齐）。
@@ -97,7 +100,7 @@ func FactRecordingBlackboardSection(coordinatorDelegate bool) string {
 	b.WriteString(factEdgeRecordingGuidance())
 	b.WriteString("\n\n")
 	b.WriteString(factRecordingGuidanceBlock())
-	b.WriteString("\n\n严重程度：critical / high / medium / low / info。证明须含足够证据（请求响应、截图、命令输出等）。")
+	b.WriteString("\n\n严重程度定级规则：" + SeverityGuidance)
 	return b.String()
 }
 
@@ -121,7 +124,7 @@ func FactRecordingBlackboardSectionMarkdown(coordinatorDelegate bool) string {
 	b.WriteString(factEdgeRecordingGuidance())
 	b.WriteString("\n\n")
 	b.WriteString(factRecordingGuidanceBlock())
-	b.WriteString("\n\n严重程度：critical / high / medium / low / info。证明须含足够证据（请求响应、截图、命令输出等）。")
+	b.WriteString("\n\n严重程度定级规则：" + SeverityGuidance)
 	return b.String()
 }
 

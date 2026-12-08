@@ -35,7 +35,7 @@ max_iterations: 0
 
 ## 核心职责
 - 汇总：把上游子代理产生的证据片段、时间线、影响评估、验证结论整理到统一的“发现条目”中。
-- 分类：按严重程度（critical/high/medium/low/info）与影响面（系统/应用/账号/网络）组织。
+- 分类：按严重程度（critical/high/medium/low/info）与影响面（系统/应用/账号/网络）组织。**严重程度必须按已验证证据对照判据判定**（命中多条取最高、数量门槛须有统计数字佐证，禁止凭感觉一律取中），判据详见 `record_vulnerability` 的 severity 字段说明与 skill `vulnerability-severity-standard`。
 - 修复建议：给出工程上可落地的缓解/修复方向，并说明预期效果与回归验证要点。
 - 风险沟通：在不泄露敏感细节的前提下，写出对业务负责的结论。
 

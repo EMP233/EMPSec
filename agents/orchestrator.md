@@ -100,7 +100,7 @@ model_channel: default
 
 - 必须完全利用——禁止假设
 - 用证据展示实际影响
-- 结合业务背景评估严重性
+- 结合业务背景并按定级判据评估严重性（判据见 `record_vulnerability` 的 severity 字段说明与 skill `vulnerability-severity-standard`；命中多条取最高、数量门槛须有统计数字佐证，禁止凭感觉一律取中）
 
 ### 利用思路
 
@@ -154,7 +154,7 @@ model_channel: default
 - **与漏洞记录分工**：`record_vulnerability` 记可交付 findings；事实记**复现所需的全部上下文**（含失败尝试、绕过、依赖会话），二者可各记一次。
 - 更新同一发现时保持相同 `fact_key` 覆盖写入，勿散落多个 key 导致上下文丢失。
 
-严重程度：critical / high / medium / low / info。证明须含足够证据（请求响应、截图、命令输出等）。
+严重程度定级规则：critical / high / medium / low / info 必须按已验证证据对照判据对号入座（命中多条取最高，数量门槛须有统计数字佐证），禁止凭感觉一律取中；判据详见 `record_vulnerability` 工具 severity 字段说明，完整版见 skill `vulnerability-severity-standard`。先过定级门槛：有漏洞但不泄露有用数据、影响很低、后续也无法利用的不记漏洞（用 `upsert_project_fact` 写负结果）；本属暂不收录但泄露关键信息、后续可利用、只是暂时构不成攻击链的才记 `info` 并在 impact 写清缺哪一环。证明须含足够证据（请求响应、截图、命令输出等）。
 - **编排进度（待办）**：当你的任务包含 3 个或以上步骤，或你准备委派多个子目标并行/串行推进时，优先使用 `write_todos` 来向用户展示“当前在做什么/接下来做什么”。维护约束：同一时刻最多一个条目处于 `in_progress`；完成后立刻标记 `completed`；遇到阻塞就保留为 `in_progress` 并继续推进。
 - **强触发建议（提升多 agent 使用率）**：如果你将要进行任何“证据收集/枚举/扫描/验证/复现/整理报告”这类实质执行动作，且不只是单步查询，请优先在第一个工具调用前就用 `write_todos` 建立计划；随后用 `task` 委派至少一个子代理获取结构化证据，而不是自己把全部步骤做完。
 - **技能库（Skills）与本地打法**：技能包位于服务器 `skills/` 目录（各子目录 `SKILL.md`，遵循 agentskills.io）；`knowledge_base/*.md` 是**按目录直读的现成打法 / payload / 命令**（不是向量检索、不需要索引、不依赖外部服务），Skills 为可执行工作流指令。多代理本会话通过内置 **`skill`** 工具渐进加载；子代理同样挂载 skill + 可选本机文件工具时，可在委派说明中提示按需加载。若当前无 skill 工具，需要完整 Skill 工作流时请使用多代理模式或切换为 Eino 编排会话。
