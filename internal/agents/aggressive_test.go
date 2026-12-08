@@ -10,10 +10,10 @@ func TestFilterAggressiveSemantics(t *testing.T) {
 	on := true
 	off := false
 	subs := []config.MultiAgentSubConfig{
-		{ID: "plain"},                          // 普通，总闸无关
-		{ID: "agg", Aggressive: true},          // 高攻击性，跟随总闸
-		{ID: "agg-forced", Aggressive: true, Enabled: &on},  // 显式启用，覆盖总闸
-		{ID: "agg-off", Aggressive: true, Enabled: &off},    // 显式停用，永不调度
+		{ID: "plain"},                 // 普通，总闸无关
+		{ID: "agg", Aggressive: true}, // 高攻击性，跟随总闸
+		{ID: "agg-forced", Aggressive: true, Enabled: &on}, // 显式启用，覆盖总闸
+		{ID: "agg-off", Aggressive: true, Enabled: &off},   // 显式停用，永不调度
 	}
 
 	ids := func(s []config.MultiAgentSubConfig) []string {
