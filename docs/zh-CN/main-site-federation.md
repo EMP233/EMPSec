@@ -12,7 +12,7 @@
 | 1 | 新接口部署位置 | memory 站点目录新增独立入口 `empsec_api.php`（16666），不碰 `api.php` 的 console 通道 |
 | 2 | `auth.mode` | `hybrid`：主站认证为主 + 本地 empsec 应急兜底 |
 | 3 | 「凭证」定义 | 登录响应签发短期 `ticket`（身份凭证），**不返回 MCP token 明文**；token 由服务端后续接口取回 |
-| 4 | 影子用户映射 | 主站用户默认映射为本地普通用户；主站 `role=2`（管理员）默认映射本地 `admin` 角色，可由 `role_mapping` 覆盖；设为 `{}` 则不提权 |
+| 4 | 影子用户映射 | 默认所有主站用户（`role=1` 普通用户 / `role=2` 管理员）均映射本地 `admin`，即主站账号登录即管理员，可由 `role_mapping` 覆盖；设为 `{}` 则不提权 |
 | 5 | 主站不可达 | 拒绝主站账号登录并明确提示；本地 empsec 可兜底；不绕过 token 闸门 |
 | 6 | 阻断响应 | `HTTP 428` + `{code:"MCP_TOKEN_REQUIRED"}` |
 | 7 | 传输加密 | **本次不做**（现网 http 保持），改为限来源 IP + HMAC 签名 + nonce 防重放 |
@@ -232,11 +232,12 @@ ticket = base64url("<uid>|<exp>|<nonce>") + "." + base64url(HMAC_SHA256(shared_s
 ```yaml
 auth:
   mode: hybrid                  # hybrid | local | mainsite；缺省 hybrid
-  role_mapping:                 # 主站 role → 本地角色 ID；默认 role=2 映射 admin
+  role_mapping:                 # 主站 role → 本地角色 ID；默认所有主站用户（1/2）均为 admin
+    "1": ["admin"]              # 如需区分权限，把 "1" 改为 operator 或删除该行
     "2": ["admin"]              # 如需不提权改为 {}（已有影子用户需另外处理，见下）
 
 main_site:
-  enabled: true                 # false 时完全退回本地认证（等同于 auth.mode=local）
+  enabled: true                 # 默认开启；设 false 时完全退回本地认证（等同于 auth.mode=local）
   base_url: http://resource.emp233.top:16666
   client_id: empsec
   shared_secret: ${EMPSec_MAIN_SITE_SECRET}   # 必填；走环境变量，不写明文

@@ -10,7 +10,7 @@
 # ============================================
 
 # 前端显示的版本号（可选，不填则显示默认版本）
-version: "v1.0.4-empsec"
+version: "v1.0.5-empsec"
 # 服务器配置
 server:
   host: 0.0.0.0 # 监听地址，0.0.0.0 表示监听所有网络接口
@@ -37,22 +37,24 @@ auth:
   # 认证模式：local=仅本地账号；hybrid=主站账号优先+本地 empsec 兜底（默认）；mainsite=仅主站账号
   # 详见 docs/zh-CN/main-site-federation.md。main_site.enabled=false 时等同于 local。
   mode: hybrid
-  # 主站 role → 本地角色 ID 映射。默认主站 role=2（管理员）映射本地 admin 角色，
-  # 使主站管理员登录后拥有完整权限（含 /api/config、四种对话模式等）。
-  # 如需主站用户一律普通权限（不提权），改为 {}。
+  # 主站 role → 本地角色 ID 映射。默认所有主站用户（role=1 普通用户 / role=2 管理员）
+  # 均映射本地 admin 角色——只要主站账号登录即拥有完整权限（含 /api/config、四种对话模式等）。
+  # 如需区分权限，把 "1" 改为 operator 或删除该行；如需主站用户一律普通权限（不提权），改为 {}。
   # 注意：角色在影子用户首次创建时确定；已有影子用户需管理员手动调整角色或删除后重新登录。
   role_mapping:
+    "1": ["admin"]
     "2": ["admin"]
   # 固定内置账号 empsec 的初始密码（本衍生版定制）。留空则恢复上游行为：首次启动随机生成并只打印一次。
   # 仅在 empsec 尚无密码（全新数据库）时生效；不会覆盖之后在「设置 → 修改密码」里改过的值。
   # 安全提示：此处为明文，分发给他人前请删除本行或改为各自的值。
   default_admin_password: ""
 # ============================================
-# 主站联邦认证（可选；不配置则完全使用本地认证）
+# 主站联邦认证（默认开启；设 enabled=false 则完全退回本地认证）
 # 详见 docs/zh-CN/main-site-federation.md
+# 注意：需设置 EMPSec_MAIN_SITE_SECRET 环境变量提供共享密钥，否则联邦客户端无法构造，主站登录不可用。
 # ============================================
 main_site:
-  enabled: false                # 默认关闭；开启后 auth.mode=hybrid 时主站账号可登录
+  enabled: true                 # 默认开启；auth.mode=hybrid 时主站账号可登录，本地 empsec 兜底
   base_url: http://resource.emp233.top:16666
   client_id: empsec
   shared_secret: ${EMPSec_MAIN_SITE_SECRET} # 必填；走环境变量，切勿写明文
