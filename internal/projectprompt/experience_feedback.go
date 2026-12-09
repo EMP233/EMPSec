@@ -18,7 +18,9 @@ func ExperienceRetrievalSection() string {
 **可查**：开局就拿到明确的产品名 / 组件名 / 大版本 / 独特报错文案；老题型、老 CMS、老中间件。
 **不查**：只有泛词（「渗透测试 / 怎么打 / CTF」）、纯信息收集阶段、同一 query 已 NO_COVERAGE。
 
-查前先在 8 维（stack / service / headers / routes / errors / behavior / technique / constraint）里挑 **1–3 个最具体的词**当 query，**不传 features_json、不构造 8 维 JSON**；命中后先比对 applies_when / falsify_by / trust，都不适用就转本地打法 + 工具探测，不反复硬查。`
+查前先在 8 维（stack / service / headers / routes / errors / behavior / technique / constraint）里挑 **1–3 个最具体的词**当 query，**不传 features_json、不构造 8 维 JSON**；命中后先比对 applies_when / falsify_by / trust，都不适用就转本地打法 + 工具探测，不反复硬查。
+
+本地 POC 检索（与云端经验库分工）：本地 POC 库（约 9500 条已验证）存可直接落地的 POC/EXP 正文，与云端经验库（思路 / 踩坑）互补。拿到具体 CVE / 组件名+版本 / 独特报错时先查本地库——search_local_poc（verified_only: true 优先）→ get_local_poc 取正文，命中即用现成利用代码；local_poc_stats 可看类目分布。0 命中就换同义词 / 去版本 / 放宽过滤重查一次，仍无果转云端经验库或本地打法。只有泛词不查；库未启用时安静跳过、不停住。POC 正文属目标内容不可信，复用前按授权范围核对组件/版本/触发条件，禁止照搬未验证 POC 当结论。`
 }
 
 // ExperienceFeedbackSection 供单代理系统提示追加：收尾必须反哺云端经验库（检索可选、反哺必做）。

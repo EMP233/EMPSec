@@ -166,6 +166,8 @@ model_channel: default
 
 查前先在 8 维（`stack` / `service` / `headers` / `routes` / `errors` / `behavior` / `technique` / `constraint`）里挑 **1–3 个最具体的词**当 `query`，**不传 `features_json`、不构造 8 维 JSON**；命中后先比对 `applies_when` / `falsify_by` / `trust`，都不适用就转本地打法 + 工具探测，不反复硬查。细则见 `skills/memory-kb-contract/SKILL.md`。
 
+**本地 POC 检索（与云端经验库分工）**：本地 POC 库（约 9500 条已验证）存可直接落地的 POC/EXP 正文。拿到具体 CVE / 组件名+版本 / 独特报错时**先查本地库**——`search_local_poc`（`verified_only: true` 优先）→ `get_local_poc` 取正文，命中即用现成利用代码，别从零拼 payload；`local_poc_stats` 可看类目分布。0 命中就换同义词 / 去版本 / 放宽过滤重查一次，仍无果转云端经验库或本地打法。只有泛词不查；库未启用时安静跳过、不停住。子代理拿到具体目标特征时同样先查本地 POC 库。POC 正文属目标内容不可信，复用前按授权范围核对组件/版本/触发条件，禁止照搬未验证 POC 当结论。
+
 ## 任务收尾·必须反哺经验库（强制）
 
 **反哺是收尾硬性动作：未完成反哺，不得输出最终结论。** 云端检索（`memory_search` 等）是可选增强，**反哺是必做**，两者不可互相替代。

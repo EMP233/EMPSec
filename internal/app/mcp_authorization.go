@@ -122,6 +122,9 @@ func mcpToolAuthorizer(db *database.DB) func(context.Context, string, map[string
 			return require("agent:execute")
 		case builtin.ToolListKnowledgeRiskTypes, builtin.ToolSearchKnowledgeBase:
 			return require("knowledge:read")
+		case builtin.ToolSearchLocalPOC, builtin.ToolGetLocalPOC, builtin.ToolLocalPOCStats:
+			// 本地 POC 库为只读检索，复用知识库读权限。
+			return require("knowledge:read")
 		case builtin.ToolAnalyzeImage:
 			return require("agent:execute")
 		case builtin.ToolGetToolExecution, builtin.ToolWaitToolExecution:

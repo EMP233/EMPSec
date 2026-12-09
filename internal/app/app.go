@@ -441,6 +441,8 @@ func New(cfg *config.Config, log *logger.Logger, configPath string) (*App, error
 			log.Logger.Debug("本地 POC 知识库未加载", zap.String("path", pocPath), zap.Error(pocErr))
 		}
 	}
+	// 本地 POC 检索工具（store 初始化之后注册；未启用时也注册，工具返回明确提示）
+	registerPOCTools(mcpServer, pocStore, log.Logger)
 	assetHandler := handler.NewAssetHandler(db, log.Logger)
 	projectHandler := handler.NewProjectHandler(db, log.Logger)
 	rbacHandler := handler.NewRBACHandler(db, log.Logger)

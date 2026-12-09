@@ -33,6 +33,11 @@ const (
 	ToolListKnowledgeRiskTypes = "list_knowledge_risk_types"
 	ToolSearchKnowledgeBase    = "search_knowledge_base"
 
+	// 本地 POC 知识库工具（只读，ARTEX 已验证库）
+	ToolSearchLocalPOC = "search_local_poc"
+	ToolGetLocalPOC    = "get_local_poc"
+	ToolLocalPOCStats  = "local_poc_stats"
+
 	// 视觉分析（本地图片 → VL 模型 → 文本摘要）
 	ToolAnalyzeImage = "analyze_image"
 
@@ -103,6 +108,9 @@ func IsBuiltinTool(toolName string) bool {
 		ToolGetSubagentTrace,
 		ToolListKnowledgeRiskTypes,
 		ToolSearchKnowledgeBase,
+		ToolSearchLocalPOC,
+		ToolGetLocalPOC,
+		ToolLocalPOCStats,
 		ToolAnalyzeImage,
 		ToolGetToolExecution,
 		ToolWaitToolExecution,
@@ -167,6 +175,9 @@ func GetAllBuiltinTools() []string {
 		ToolGetSubagentTrace,
 		ToolListKnowledgeRiskTypes,
 		ToolSearchKnowledgeBase,
+		ToolSearchLocalPOC,
+		ToolGetLocalPOC,
+		ToolLocalPOCStats,
 		ToolAnalyzeImage,
 		ToolGetToolExecution,
 		ToolWaitToolExecution,
