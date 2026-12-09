@@ -246,6 +246,15 @@ main_site:
   memory_mcp_server: memory-mcp  # 需要会话级 token 覆盖的 external MCP server 名
 ```
 
+> **新部署必做**：`shared_secret` 是占位符 `${EMPSec_MAIN_SITE_SECRET}`，必须通过环境变量提供。`install.sh` 会在部署目录生成带注释的 `empsec.env` 模板；填写与主站一致的密钥并重启后才能用主站账号登录：
+>
+> ```bash
+> sed -i 's|^EMPSec_MAIN_SITE_SECRET=.*|EMPSec_MAIN_SITE_SECRET=<主站密钥>|' /opt/empsec/empsec.env
+> chmod 600 /opt/empsec/empsec.env && systemctl restart empsec
+> ```
+>
+> 密钥缺失时，联邦客户端会被静默禁用，主站账号登录返回 `MAIN_SITE_NOT_CONFIGURED / 主站联邦认证未就绪`，本地 `empsec` 账号仍可登录。`install.sh` 在安装结束时会检查该值并明确告警。
+
 > **升级提示**：影子用户角色在**首次登录创建时**确定，修改 `role_mapping` 不会自动改变已有影子用户的角色。升级后如果主站管理员登录后仍只有普通权限（例如对话模式只剩一种、`/api/config` 返回 403），需在 RBAC 中把对应用户 `mainsite:<uid>` 的角色改为 `admin`；或删除该影子用户后用主站账号重新登录（注意：删除会丢失其资源绑定，优先改角色）。
 
 主站侧 `memory_config.json` 新增 `empsec` 段：

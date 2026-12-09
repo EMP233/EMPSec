@@ -80,7 +80,30 @@ chmod +x "${INSTALL_DIR}/empsec" "${INSTALL_DIR}/upgrade.sh" "${INSTALL_DIR}/run
 
 if [ ! -f "${INSTALL_DIR}/config.yaml" ]; then
     cp "${INSTALL_DIR}/config.example.yaml" "${INSTALL_DIR}/config.yaml"
-    ok "created default config.yaml (edit before first login)"
+    ok "created default config.yaml"
+fi
+
+# 主站联邦默认开启，但共享密钥只能通过 empsec.env（systemd EnvironmentFile）提供。
+# 新部署若未提供密钥，联邦客户端会被静默禁用，主站账号登录会失败——必须显式引导。
+if [ ! -f "${INSTALL_DIR}/empsec.env" ]; then
+    if [ -n "${EMPSec_MAIN_SITE_SECRET:-}" ]; then
+        printf 'EMPSec_MAIN_SITE_SECRET=%s\n' "${EMPSec_MAIN_SITE_SECRET}" > "${INSTALL_DIR}/empsec.env"
+        ok "wrote main-site shared secret from environment"
+    else
+        cat > "${INSTALL_DIR}/empsec.env" <<'ENV'
+# EMPSec environment file (systemd EnvironmentFile; keep mode 600).
+# 主站联邦认证默认开启。使用前必须把下面的密钥改成与主站
+# memory_config.json 中 empsec.shared_secret 完全一致的值，
+# 否则主站账号无法登录（本地 empsec 管理员账号不受影响）。
+EMPSec_MAIN_SITE_SECRET=
+ENV
+    fi
+    chmod 600 "${INSTALL_DIR}/empsec.env"
+fi
+
+if ! grep -q '^EMPSec_MAIN_SITE_SECRET=.\+' "${INSTALL_DIR}/empsec.env" 2>/dev/null; then
+    warn "main-site federation secret is empty - main-site accounts cannot log in"
+    warn "set EMPSec_MAIN_SITE_SECRET in ${INSTALL_DIR}/empsec.env to the value from the main site"
 fi
 
 cat > "/etc/systemd/system/${SERVICE}.service" <<EOF
@@ -120,3 +143,8 @@ echo "  Logs     : ${INSTALL_DIR}/log/empsec.log"
 echo "  Config   : ${INSTALL_DIR}/config.yaml"
 echo "  Upgrade  : cd ${INSTALL_DIR} && ./upgrade.sh --yes"
 echo "  Note     : first-run admin password is printed once in the startup log"
+if grep -q '^EMPSec_MAIN_SITE_SECRET=.\+' "${INSTALL_DIR}/empsec.env" 2>/dev/null; then
+    echo "  Federation: main-site login ready (shared secret configured)"
+else
+    echo "  Federation: SECRET EMPTY - main-site login unavailable; edit ${INSTALL_DIR}/empsec.env"
+fi

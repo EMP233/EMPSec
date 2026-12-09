@@ -243,7 +243,15 @@ chmod +x run.sh && ./run.sh
    - 或启动前直接编辑 `config.yaml` 文件。`ai.default_channel` 会作为新对话和未显式选择通道任务的默认模型；对话页也可以在会话设置里选择某个已保存通道。
 2. **登录系统**
    - 默认本地认证：首次启动时控制台会显示自动生成的 `empsec` 账号初始密码；也可在「平台权限 → 用户管理」中创建账号。
-   - 主站联邦认证（可选）：开启 `main_site.enabled` 后，可直接使用主站账号密码登录 EMPSec。登录后系统会自动读取该账号的 memory MCP token 并注入当前会话；若尚未申请 token，会弹窗引导申请或手动填写，完成前限制使用。配置与接口契约见[主站联邦登录](docs/zh-CN/main-site-federation.md)。
+   - 主站联邦认证（**默认开启**）：可直接使用主站账号密码登录 EMPSec。登录后系统会自动读取该账号的 memory MCP token 并注入当前会话；若尚未申请 token，会弹窗引导申请或手动填写，完成前限制使用。配置与接口契约见[主站联邦登录](docs/zh-CN/main-site-federation.md)。
+   - **用主站账号登录前必须先设置共享密钥**（`install.sh` 会自动生成 `empsec.env` 模板并提示）：
+     ```bash
+     # 把 <主站密钥> 换成主站 memory_config.json 中 empsec.shared_secret 的值
+     sed -i 's|^EMPSec_MAIN_SITE_SECRET=.*|EMPSec_MAIN_SITE_SECRET=<主站密钥>|' /opt/empsec/empsec.env
+     chmod 600 /opt/empsec/empsec.env
+     systemctl restart empsec
+     ```
+     密钥为空时联邦会被静默禁用，主站账号登录会提示"主站联邦认证未就绪"；本地 `empsec` 账号不受影响。
 3. **安装安全工具（可选）** - 按需安装 `tools/` 目录中的工具；未安装的工具在执行时会自动跳过或改用替代方案。常用示例：
 
    **macOS（Homebrew）：**

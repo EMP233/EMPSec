@@ -93,15 +93,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 				Actor:    username,
 			})
 		}
-		status, code, msg := http.StatusUnauthorized, "AUTH_FAILED", "用户名或密码错误"
-		var apiErr *mainsite.APIError
-		if errors.As(err, &apiErr) {
-			status = apiErr.HTTP
-			code = string(apiErr.Code)
-			msg = apiErr.Message
-		} else if errors.Is(err, mainsite.ErrUnavailable) {
-			status, code, msg = http.StatusBadGateway, "MAIN_SITE_UNAVAILABLE", "主站暂不可用，请稍后重试或使用本地管理员账号"
-		}
+		status, code, msg := loginErrorResponse(err, h.federationLoginPending(username, req.Mode))
 		c.JSON(status, gin.H{"code": code, "error": msg})
 		return
 	}
@@ -156,6 +148,34 @@ func (h *AuthHandler) Login(c *gin.Context) {
 func isLocalReservedAccount(username string) bool {
 	u := strings.ToLower(strings.TrimSpace(username))
 	return u == "" || u == "empsec"
+}
+
+// federationLoginPending 表示"联邦已配置但客户端未就绪"——典型场景是共享密钥
+// （EMPSec_MAIN_SITE_SECRET）缺失导致 app 层构造 NewClient 失败、mainClient 为 nil。
+// 此时非保留账号会退回本地认证并失败；需把真实原因告诉用户，避免误报"密码错误"。
+func (h *AuthHandler) federationLoginPending(username, mode string) bool {
+	return h.mainClient == nil && h.config != nil &&
+		h.config.MainSite.EnabledEffective() &&
+		h.config.MainSite.EffectiveMode(h.config.Auth.Mode) != "local" &&
+		!strings.EqualFold(strings.TrimSpace(mode), "local") &&
+		!isLocalReservedAccount(username)
+}
+
+// loginErrorResponse 把登录失败映射为 HTTP 状态码、错误码与用户提示。
+// 优先级：主站结构化错误 > 主站不可达 > 联邦未就绪 > 通用凭证错误。
+func loginErrorResponse(err error, federationPending bool) (int, string, string) {
+	status, code, msg := http.StatusUnauthorized, "AUTH_FAILED", "用户名或密码错误"
+	var apiErr *mainsite.APIError
+	switch {
+	case errors.As(err, &apiErr):
+		status, code, msg = apiErr.HTTP, string(apiErr.Code), apiErr.Message
+	case errors.Is(err, mainsite.ErrUnavailable):
+		status, code, msg = http.StatusBadGateway, "MAIN_SITE_UNAVAILABLE", "主站暂不可用，请稍后重试或使用本地管理员账号"
+	case federationPending:
+		status, code, msg = http.StatusServiceUnavailable, "MAIN_SITE_NOT_CONFIGURED",
+			"主站联邦认证未就绪（共享密钥未配置或配置不完整），请联系管理员；也可使用本地管理员账号登录"
+	}
+	return status, code, msg
 }
 
 // loginViaMainSite 主站认证 + 影子用户 + 会话创建。

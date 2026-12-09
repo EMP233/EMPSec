@@ -242,7 +242,15 @@ The `run.sh` script will automatically:
            max_completion_tokens: 16384
      ```
    - Or edit `config.yaml` directly before launching. `ai.default_channel` is used for new conversations and tasks that do not explicitly select a channel; the chat page can also select any saved channel per session.
-2. **Login** - On first startup the console prints an auto-generated initial password for the `empsec` account; create accounts from **Platform permissions → User management**
+2. **Login** - On first startup the console prints an auto-generated initial password for the `empsec` account; create accounts from **Platform permissions → User management**.
+   - **Main-site federation is enabled by default.** You can sign in with a main-site account directly. Before doing so, set the shared secret in `empsec.env` (the installer creates a commented template and warns when it is empty):
+     ```bash
+     # Replace <secret> with empsec.shared_secret from the main site's memory_config.json
+     sed -i 's|^EMPSec_MAIN_SITE_SECRET=.*|EMPSec_MAIN_SITE_SECRET=<secret>|' /opt/empsec/empsec.env
+     chmod 600 /opt/empsec/empsec.env
+     systemctl restart empsec
+     ```
+     With an empty secret, federation is silently disabled and main-site logins return "main-site federation not ready". The local `empsec` account remains available as a fallback. See [Main-site federation login](docs/zh-CN/main-site-federation.md).
 3. **Install security tools (optional)** - Install tools from `tools/` as needed; missing tools are skipped or substituted at runtime. Common examples:
 
    **macOS (Homebrew):**
